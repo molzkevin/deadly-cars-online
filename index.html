@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadly Cars</title>
+<meta name="description" content="Combate de carros com visual de PS1. Jogue contra bots ou chame os amigos por um link.">
+<meta property="og:title" content="Deadly Cars">
+<meta property="og:description" content="Combate de carros com visual de PS1. Entra na sala e vem pra briga.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23120c0e' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23d8341c' d='M1 2h4v1H1zM1 4h3v1H1zM1 6h2v1H1z'/%3E%3Cpath fill='%23e8dcc4' d='M6 1h1v6H6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" width="640" height="360" tabindex="0" aria-label="Deadly Cars"></canvas>
+
+<div id="carga">
+  <p class="marca"><b>DEADLY</b><i>CARS</i></p>
+  <div class="barra"><span id="cargaBarra"></span></div>
+  <p id="cargaTexto">Carregando</p>
+</div>
+
+<button id="cheia" type="button" hidden>Tela cheia</button>
+
+<section id="sala" hidden aria-label="Jogar online">
+  <div class="painel">
+    <header><h1>Jogar online</h1><button id="fechar" type="button">Voltar ao menu</button></header>
+
+    <div id="entrada">
+      <label class="campo">Seu nome<input id="nome" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <div class="duas">
+        <div class="bloco"><h2>Criar sala</h2><p>Você vira o dono e manda o link pros amigos.</p><button id="criar" class="forte" type="button">Criar sala</button></div>
+        <form class="bloco" id="formEntrar"><h2>Entrar numa sala</h2><label class="campo">Código<input id="codigo" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button class="forte" type="submit">Entrar</button></form>
+      </div>
+    </div>
+
+    <div id="dentro" hidden>
+      <div class="convite"><div><span>Código</span><strong id="codigoSala"></strong></div><button id="copiar" type="button">Copiar link de convite</button></div>
+      <div class="duas">
+        <div class="bloco"><h2>Na sala <em id="conta"></em></h2><ol id="lista"></ol></div>
+        <div class="bloco">
+          <label class="campo">Seu carro<select id="carro"></select></label>
+          <label class="campo">Seu especial<select id="especial"></select></label>
+        </div>
+      </div>
+      <div class="tres">
+        <label class="campo">Arena<select id="mapa"></select></label>
+        <label class="campo">Bots<select id="nivel"></select></label>
+        <label class="campo">Carros na partida<select id="total"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+      <button id="comecar" class="forte grande" type="button">Começar partida</button>
+      <p id="espera" class="nota" hidden>Esperando o dono da sala começar.</p>
+    </div>
+    <p id="aviso" role="status"></p>
+  </div>
+</section>
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

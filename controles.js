@@ -1,0 +1,25 @@
+// Teclado, mouse e controle: as mesmas teclas da versão do Unity (PlayerControls.cs).
+const SEGURA = { Space: 1, KeyJ: 2, Mouse0: 2, ShiftLeft: 4, ShiftRight: 4, KeyC: 8 };
+const APERTA = { KeyK: 1, Mouse2: 1, KeyL: 2, KeyF: 2, Mouse1: 2, KeyE: 4, KeyQ: 8, Escape: 16, KeyP: 16, Enter: 32, NumpadEnter: 32, Space: 32, Backspace: 64, KeyW: 128, ArrowUp: 128, KeyS: 256, ArrowDown: 256, KeyA: 512, ArrowLeft: 512, KeyD: 1024, ArrowRight: 1024 };
+// botões do controle padrão: 0 A, 1 B, 2 X, 3 Y, 4 L1, 5 R1, 6 L2, 7 R2, 9 start, 11 R3, 12-15 direcional
+const PSEG = { 0: 1, 5: 2, 2: 4, 11: 8 }, PAPE = { 1: 1 | 64, 3: 2, 4: 4, 15: 4 | 1024, 14: 8 | 512, 9: 16, 0: 32, 12: 128, 13: 256 };
+export class Controles {
+  constructor(tela, gesto) {
+    this.t = new Set(); this.fila = 0; this.pad = false; this.ligado = true; this.antes = {}; this.eixo = {};
+    const baixa = (c, e) => { gesto(); if (!this.ligado) return; if (!(c in SEGURA) && !(c in APERTA)) return; if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); this.pad = false; if (e.repeat) return; this.t.add(c); this.fila |= APERTA[c] || 0; };
+    addEventListener('keydown', e => baixa(e.code, e)); addEventListener('keyup', e => this.t.delete(e.code)); addEventListener('blur', () => this.solta());
+    tela.addEventListener('mousedown', e => { tela.focus(); baixa('Mouse' + e.button, e); }); addEventListener('mouseup', e => this.t.delete('Mouse' + e.button)); tela.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointerdown', gesto);
+    tela.addEventListener('wheel', e => { e.preventDefault(); if (this.ligado) this.fila |= e.deltaY < 0 ? 4 : 8; }, { passive: false });
+  }
+  solta() { this.t.clear(); }
+  le() {
+    const k = c => this.t.has(c) ? 1 : 0; let segura = 0; for (const c of this.t) segura |= SEGURA[c] || 0;
+    let virar = Math.max(k('KeyD'), k('ArrowRight')) - Math.max(k('KeyA'), k('ArrowLeft')), acelerar = Math.max(k('KeyW'), k('ArrowUp')), frear = Math.max(k('KeyS'), k('ArrowDown'));
+    for (const g of (navigator.getGamepads?.() || [])) {
+      if (!g || !g.connected || !this.ligado) continue; const x = Math.abs(g.axes[0]) > .15 ? (g.axes[0] - Math.sign(g.axes[0]) * .15) / .85 : 0, y = g.axes[1] || 0, b = i => g.buttons[i]?.value || 0, foi = this.antes[g.index] || {}; if (Math.abs(x) > .3 || b(7) > .2 || b(0) || b(12) || b(13)) this.pad = true;
+      if (Math.abs(x) > Math.abs(virar)) virar = x; acelerar = Math.max(acelerar, b(7)); frear = Math.max(frear, b(6)); for (const i in PSEG) if (b(i) > .5) segura |= PSEG[i]; const agora = {}; for (const i in PAPE) { agora[i] = b(i) > .5; if (agora[i] && !foi[i]) this.fila |= PAPE[i]; }
+      const d = { l: x < -.6, r: x > .6, u: y < -.6, d: y > .6 }; for (const [c, bit] of [['l', 512], ['r', 1024], ['u', 128], ['d', 256]]) { agora[c] = d[c]; if (d[c] && !foi[c]) this.fila |= bit; } this.antes[g.index] = agora;
+    }
+    if (this.pad) segura |= 16; const aperta = this.fila; this.fila = 0; return { virar, acelerar, frear, segura, aperta };
+  }
+}

@@ -1,0 +1,48 @@
+// Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
+import { dotnet } from './_framework/dotnet.js';
+import { Video } from './video.js';
+import { Som } from './som.js';
+import { Controles } from './controles.js';
+import { Sala } from './sala.js';
+
+const $ = id => document.getElementById(id);
+const barra = $('cargaBarra'), texto = $('cargaTexto');
+const respira = () => new Promise(r => setTimeout(r));
+
+async function main() {
+  const tela = $('tela'); let video;
+  try { video = new Video(tela); } catch (e) { texto.textContent = 'Este navegador não tem WebGL 2. Tente no Chrome, Edge ou Firefox atualizado.'; return; }
+  const rt = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { barra.style.width = Math.round(70 * a / Math.max(1, b)) + '%'; } }).create();
+  const ex = (await rt.getAssemblyExports('DeadlyCars.Web.dll')).DeadlyCars.Web.Bridge;
+  await rt.runMain('DeadlyCars.Web', []);
+  const mem = () => rt.localHeapViewU8().buffer;
+  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); barra.style.width = '78%';
+  await respira(); video.texturas(ex, mem); barra.style.width = '82%';
+  const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
+  for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
+
+  const ctl = new Controles(tela, () => som.acorda()); const cheia = $('cheia');
+  cheia.onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); tela.focus(); };
+  const sala = new Sala(ex, { aoFechar: () => { ctl.ligado = true; tela.focus(); }, aoAbrir: () => { ctl.ligado = false; }, som });
+  function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
+  addEventListener('resize', ajusta); ajusta();
+
+  let antes = performance.now(), estado = -1; const custo = [];
+  function quadro(agora, desenha) {
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le();
+    // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
+    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, desenha && ultimo); c.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
+      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28]); sala.rede(I, b, bulk, I[29]);
+      if (I[26] !== estado) { estado = I[26]; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
+      if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
+    if (desenha) { custo.push(performance.now() - t0); if (custo.length > 240) custo.shift(); }
+  }
+  const anima = t => { requestAnimationFrame(anima); if (!document.hidden) quadro(performance.now(), true); }; requestAnimationFrame(anima);
+  // com a aba escondida o navegador para de desenhar; quem é dono da sala precisa continuar simulando
+  const relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); relogio.onmessage = () => { if (document.hidden && sala.dentro) quadro(performance.now(), false); };
+  document.addEventListener('visibilitychange', () => { ctl.solta(); if (!document.hidden && !sala.dentro) antes = performance.now(); som.escondido(document.hidden); });
+
+  $('carga').remove(); tela.focus(); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
+  const conv = new URLSearchParams(location.search).get('sala'); if (conv) sala.abre(conv);
+}
+main().catch(e => { console.error(e); texto.textContent = 'O jogo não abriu. Recarregue a página; se continuar, tente outro navegador.'; });

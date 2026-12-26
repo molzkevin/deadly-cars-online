@@ -1,0 +1,25 @@
+// Toca os sons que o Core sintetiza. Distância e lado são calculados aqui, como as fontes 3D do Unity.
+export class Som {
+  constructor() { this.buf = []; this.bruto = []; this.laco = []; this.vozes = 0; this.loops = {}; this.ctx = null; this.musica = null; }
+  guarda(i, d, laco) { this.bruto[i] = new Float32Array(d); this.laco[i] = laco; }
+  acorda() {
+    if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 'interactive' }); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; lim.connect(c.destination); this.saida = c.createGain(); this.saida.gain.value = .85; this.saida.connect(lim);
+    this.bruto.forEach((d, i) => { const b = c.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); this.buf[i] = b; }); this.bruto = [];
+  }
+  escondido(sim) { if (!this.ctx) return; if (sim) this.saida.gain.setTargetAtTime(0, this.ctx.currentTime, .05); else { this.saida.gain.setTargetAtTime(.85, this.ctx.currentTime, .05); this.ctx.resume(); } }
+  lugar(F, x, y, z) {
+    const dx = x - F[1], dy = y - F[2], dz = z - F[3], d = Math.hypot(dx, dy, dz); let rx = F[6], rz = -F[4]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
+    return { v: Math.max(0, Math.min(1, 1 - (d - 9) / 96)), p: d < .5 ? 0 : Math.max(-1, Math.min(1, (dx * rx + dz * rz) / d)) * .75 * Math.min(1, d / 9) };
+  }
+  toca(I, F, k) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, vol = F[k], vm = F[k + 1], mus = F[k + 2], n = I[k + 3]; k += 4;
+    for (let i = 0; i <= n; i++, k += 6) { const pneu = i === n; this.motor(i, I[k], this.lugar(F, F[k + 1], F[k + 2], F[k + 3]), F[k + 4] * vol * (pneu ? 1 : .75), F[k + 5], t); }
+    const im = I[k++]; if (!this.musica) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[im]; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.saida); s.start(); this.musica = g; } this.musica.gain.setTargetAtTime(mus * vm * .7, t, .4);
+    let q = I[k++]; for (; q > 0; q--, k += 7) { const flat = I[k + 1], l = flat ? { v: 1, p: 0 } : this.lugar(F, F[k + 2], F[k + 3], F[k + 4]), v = Math.min(1, F[k + 5] * vol) * l.v; if (v < .004 || (this.vozes > 34 && !flat)) continue; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.buf[I[k]]; s.playbackRate.value = Math.max(.1, F[k + 6]); g.gain.value = v; p.pan.value = l.p; s.connect(g).connect(p).connect(this.saida); this.vozes++; s.onended = () => { this.vozes--; p.disconnect(); }; s.start(); }
+  }
+  motor(i, id, l, v, tom, t) {
+    let m = this.loops[i]; if (!m || m.id !== id) { if (m) { m.s.stop(t + .1); m.g.gain.setTargetAtTime(0, t, .03); } const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.buf[id]; s.loop = true; g.gain.value = 0; s.connect(g).connect(p).connect(this.saida); s.start(0, Math.random() * s.buffer.duration * .9); m = this.loops[i] = { id, s, g, p }; }
+    m.g.gain.setTargetAtTime(v * l.v, t, .06); m.p.pan.setTargetAtTime(l.p, t, .05); m.s.playbackRate.setTargetAtTime(Math.max(.3, tom || 1), t, .08);
+  }
+}

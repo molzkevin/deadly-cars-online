@@ -1,0 +1,29 @@
+:root { --osso: #e8dcc4; --apagado: #a39584; --ambar: #ffb347; --vermelho: #d8341c; --fundo: #0d090b; --chapa: #1a1315; --linha: #45342f; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: #000; color: var(--osso); overflow: hidden; font: 600 15px/1.45 "Courier New", ui-monospace, Menlo, monospace; }
+#tela { position: fixed; inset: 0; margin: auto; image-rendering: pixelated; outline: none; display: block; }
+#carga { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; background: var(--fundo); text-align: center; }
+.marca { font-size: clamp(38px, 8vw, 76px); line-height: .92; letter-spacing: -.02em; text-align: left; }
+.marca b, .marca i { display: block; font-style: normal; font-weight: 900; } .marca i { color: var(--vermelho); padding-left: .55em; }
+.barra { width: min(70vw, 420px); height: 12px; border: 1px solid var(--linha); padding: 2px; } .barra span { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--ambar) 0 8px, transparent 8px 10px); }
+#cargaTexto { color: var(--apagado); }
+button, input, select { font: inherit; color: inherit; background: #0a0708; border: 1px solid var(--linha); border-radius: 0; padding: 10px 12px; min-height: 44px; }
+button { cursor: pointer; background: #2a1e1d; } button:hover { border-color: var(--ambar); color: var(--ambar); }
+button.forte { background: var(--vermelho); border-color: var(--vermelho); color: #fff; } button.forte:hover { background: #f04a2e; color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; } #tela:focus-visible { outline: none; }
+#cheia { position: fixed; right: 14px; bottom: 14px; min-height: 36px; padding: 6px 12px; font-size: 13px; opacity: .8; }
+#sala { position: fixed; inset: 0; overflow: auto; background: rgb(8 5 6 / .74); display: grid; place-items: center; padding: 16px; }
+.painel { width: min(760px, 100%); background: var(--chapa); border: 1px solid var(--linha); border-left: 6px solid var(--vermelho); padding: 22px; display: grid; gap: 14px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 26px; line-height: 1.1; } h2 { font-size: 16px; color: var(--ambar); } h2 em { font-style: normal; color: var(--apagado); }
+#entrada, #dentro, .bloco { display: grid; gap: 14px; align-content: start; } .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; border-top: 1px solid var(--linha); padding-top: 14px; }
+.bloco p, .nota { color: var(--apagado); font-weight: 400; }
+.campo { display: grid; gap: 5px; color: var(--apagado); font-size: 13px; } .campo input, .campo select { width: 100%; color: var(--osso); font-size: 15px; }
+#codigo, #nome { text-transform: uppercase; }
+.convite { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #0a0708; padding: 12px 14px; } .convite span { display: block; font-size: 13px; color: var(--apagado); } .convite strong { font-size: 32px; line-height: 1; letter-spacing: .18em; color: var(--ambar); }
+#lista { list-style: none; padding: 0; display: grid; gap: 5px; } #lista li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 10px; background: #0a0708; border-left: 3px solid var(--cor, var(--linha)); } #lista li span { color: var(--apagado); font-weight: 400; text-align: right; } #lista li.vaga { color: var(--apagado); font-weight: 400; }
+.grande { font-size: 18px; min-height: 54px; } #aviso { min-height: 1.45em; color: var(--ambar); }
+@media (max-width: 640px) { .duas, .tres { grid-template-columns: 1fr; } .painel { padding: 16px; } }
