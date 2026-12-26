@@ -1,6 +1,6 @@
 // Sala online sem servidor próprio. O PeerJS só apresenta os navegadores; o jogo viaja direto entre eles.
 // O dono da sala simula a partida. Mensagens da sala vão em JSON; as da partida em dois canais binários.
-const VERSAO = 1, PREFIXO = 'deadly-cars-v1-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6, CORES = ['#ffb347', '#e8503c', '#5fb8f0', '#9ccc48', '#c88af0', '#50d8c0'];
+const VERSAO = 1, PREFIXO = 'deadly-cars-v2-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6, CORES = ['#ffb347', '#e8503c', '#5fb8f0', '#9ccc48', '#c88af0', '#50d8c0'];
 const $ = id => document.getElementById(id);
 const limpa = s => String(s || '').toUpperCase().replace(/[^A-Z0-9ÁÂÃÉÊÍÓÔÕÚÇ ]/g, '').trim().slice(0, 12);
 const inteiro = (v, a, b) => Math.max(a, Math.min(b, v | 0));
