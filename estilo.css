@@ -29,3 +29,14 @@ h1 { font-size: 26px; line-height: 1.1; } h2 { font-size: 16px; color: var(--amb
 #lista li.vaga { color: var(--apagado); font-weight: 400; }
 .grande { font-size: 18px; min-height: 54px; } #aviso { min-height: 1.45em; color: var(--ambar); }
 @media (max-width: 640px) { .duas, .tres { grid-template-columns: 1fr; } .quatro { grid-template-columns: 1fr 1fr; } .painel { padding: 16px; } }
+#tela { touch-action: none; }
+#toque { position: fixed; inset: 0; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#volante { position: absolute; inset: 18% 58% 0 0; pointer-events: auto; touch-action: none; }
+#volante i { position: fixed; width: 150px; height: 58px; margin: -29px 0 0 -75px; border: 2px solid rgb(232 220 196 / .5); background: rgb(13 9 11 / .35); }
+#volante i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 44px; height: 44px; margin-left: -22px; background: rgb(255 179 71 / .85); transform: translateX(var(--d)); }
+#botoes { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 72px; display: grid; grid-template-columns: repeat(4, clamp(52px, 8.4vw, 72px)); grid-auto-rows: clamp(42px, 13vh, 60px); gap: 8px; pointer-events: none; }
+#toque button { pointer-events: auto; touch-action: none; min-height: 0; padding: 0; font-size: 12px; background: rgb(13 9 11 / .5); border: 2px solid rgb(232 220 196 / .45); color: var(--osso); } #toque button.on { background: rgb(255 179 71 / .8); color: #1a1315; }
+#toque .fogo { border-color: var(--vermelho); background: rgb(216 52 28 / .55); font-size: 15px; } #toque .turbo { border-color: #58d8c8; } #toque .especial { border-color: var(--ambar); }
+#toque .turbo { grid-area: 1 / 1; } #toque .troca { grid-area: 1 / 2; } #toque .arma { grid-area: 1 / 3; } #toque .especial { grid-area: 1 / 4; } #toque .re { grid-area: 2 / 1; } #toque .deriva { grid-area: 3 / 1; } #toque .fogo { grid-area: 2 / 2 / 4 / 5; }
+#pausa { position: absolute; top: 10px; left: 50%; margin-left: 76px; width: 44px; height: 36px; } #vire { display: none; }
+@media (orientation: portrait) { #vire { display: block; position: absolute; top: 12%; left: 0; right: 0; text-align: center; color: var(--ambar); } }

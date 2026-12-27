@@ -5,7 +5,9 @@ const APERTA = { KeyK: 1, Mouse2: 1, KeyL: 2, KeyF: 2, Mouse1: 2, KeyE: 4, KeyQ:
 const PSEG = { 0: 1, 5: 2, 2: 4, 11: 8 }, PAPE = { 1: 1 | 64, 3: 2, 4: 4, 15: 4 | 1024, 14: 8 | 512, 9: 16, 0: 32, 12: 128, 13: 256 };
 export class Controles {
   constructor(tela, gesto) {
-    this.t = new Set(); this.fila = 0; this.pad = false; this.ligado = true; this.antes = {}; this.eixo = {};
+    this.t = new Set(); this.fila = 0; this.pad = false; this.ligado = true; this.antes = {}; this.px = this.py = -1;
+    const onde = e => { const r = tela.getBoundingClientRect(); this.px = (e.clientX - r.left) / r.width * 640; this.py = (e.clientY - r.top) / r.height * 360; }; tela.addEventListener('pointermove', onde); tela.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; this.px = this.py = -1; });
+    tela.addEventListener('pointerdown', e => { onde(e); if (e.pointerType !== 'mouse') e.preventDefault(); if (this.ligado && e.button === 0) this.fila |= 2048; });
     const baixa = (c, e) => { gesto(); if (!this.ligado) return; if (!(c in SEGURA) && !(c in APERTA)) return; if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); this.pad = false; if (e.repeat) return; this.t.add(c); this.fila |= APERTA[c] || 0; };
     addEventListener('keydown', e => baixa(e.code, e)); addEventListener('keyup', e => this.t.delete(e.code)); addEventListener('blur', () => this.solta());
     tela.addEventListener('mousedown', e => { tela.focus(); baixa('Mouse' + e.button, e); }); addEventListener('mouseup', e => this.t.delete('Mouse' + e.button)); tela.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointerdown', gesto);

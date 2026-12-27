@@ -4,6 +4,7 @@ import { Video } from './video.js';
 import { Som } from './som.js';
 import { Controles } from './controles.js';
 import { Sala } from './sala.js';
+import { Toque } from './toque.js';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -16,12 +17,12 @@ async function main() {
   const ex = (await rt.getAssemblyExports('DeadlyCars.Web.dll')).DeadlyCars.Web.Bridge;
   await rt.runMain('DeadlyCars.Web', []);
   const mem = () => rt.localHeapViewU8().buffer;
-  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); barra.style.width = '78%';
+  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
   await respira(); video.texturas(ex, mem); barra.style.width = '82%';
   const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
-  for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
+  for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
 
-  const ctl = new Controles(tela, () => som.acorda()); const cheia = $('cheia');
+  const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); const cheia = $('cheia');
   cheia.onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); tela.focus(); };
   const sala = new Sala(ex, { aoFechar: () => { ctl.ligado = true; tela.focus(); }, aoAbrir: () => { ctl.ligado = false; }, som });
   function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
@@ -29,11 +30,12 @@ async function main() {
 
   let antes = performance.now(), estado = -1; const custo = [];
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le();
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
-    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, desenha && ultimo); c.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
-      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28]); sala.rede(I, b, bulk, I[29]);
-      if (I[26] !== estado) { estado = I[26]; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
+    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
+      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); sala.rede(I, b, bulk, I[29]);
+      if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
+      if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
       if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
     if (desenha) { custo.push(performance.now() - t0); if (custo.length > 240) custo.shift(); }
   }
