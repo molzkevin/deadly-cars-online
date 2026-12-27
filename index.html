@@ -36,16 +36,17 @@
     <div id="dentro" hidden>
       <div class="convite"><div><span>Código</span><strong id="codigoSala"></strong></div><button id="copiar" type="button">Copiar link de convite</button></div>
       <div class="duas">
-        <div class="bloco"><h2>Na sala <em id="conta"></em></h2><ol id="lista"></ol></div>
+        <div class="bloco"><h2>Na sala <em id="conta"></em><small id="vit" hidden>vitórias</small></h2><ol id="lista"></ol><p id="ultimo" class="nota" hidden></p></div>
         <div class="bloco">
           <label class="campo">Seu carro<select id="carro"></select></label>
           <label class="campo">Seu especial<select id="especial"></select></label>
         </div>
       </div>
-      <div class="tres">
+      <div class="tres quatro">
+        <label class="campo">Modo<select id="modo"></select></label>
         <label class="campo">Arena<select id="mapa"></select></label>
         <label class="campo">Bots<select id="nivel"></select></label>
-        <label class="campo">Carros na partida<select id="total"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label class="campo">Carros<select id="total"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
       </div>
       <button id="comecar" class="forte grande" type="button">Começar partida</button>
       <p id="espera" class="nota" hidden>Esperando o dono da sala começar.</p>

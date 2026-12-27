@@ -1,22 +1,23 @@
 // Sala online sem servidor próprio. O PeerJS só apresenta os navegadores; o jogo viaja direto entre eles.
 // O dono da sala simula a partida. Mensagens da sala vão em JSON; as da partida em dois canais binários.
-const VERSAO = 1, PREFIXO = 'deadly-cars-v2-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6, CORES = ['#ffb347', '#e8503c', '#5fb8f0', '#9ccc48', '#c88af0', '#50d8c0'];
+const VERSAO = 2, PREFIXO = 'deadly-cars-v2-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6, CORES = ['#ffb347', '#e8503c', '#5fb8f0', '#9ccc48', '#c88af0', '#50d8c0'];
 const $ = id => document.getElementById(id);
 const limpa = s => String(s || '').toUpperCase().replace(/[^A-Z0-9ÁÂÃÉÊÍÓÔÕÚÇ ]/g, '').trim().slice(0, 12);
 const inteiro = (v, a, b) => Math.max(a, Math.min(b, v | 0));
 
 export class Sala {
   constructor(ex, op) {
-    this.ex = ex; this.op = op; this.dentro = false; this.dono = false; this.lig = new Map(); this.partida = 0; this.jogando = false; this.eu = 0; this.op_ = { mapa: 0, nivel: 1, total: 6 };
-    const [carros, esp, mapas, niveis] = ex.Lists().split('|').map(x => x.split(';')); this.nomes = { carros, esp, mapas, niveis }; const enche = (id, l) => $(id).replaceChildren(...l.map((x, i) => new Option(x, i))); enche('carro', carros); enche('especial', [...esp, 'SORTEIO']); enche('mapa', mapas); enche('nivel', niveis);
+    this.ex = ex; this.op = op; this.dentro = false; this.dono = false; this.lig = new Map(); this.partida = 0; this.jogando = false; this.eu = 0; this.op_ = { mapa: 0, nivel: 1, total: 6, modo: 1 }; this.placar = { bots: 0, partidas: 0, ultimo: '' };
+    const [carros, esp, mapas, niveis, modos] = ex.Lists().split('|').map(x => x.split(';')); this.nomes = { carros, esp, mapas, niveis }; const enche = (id, l) => $(id).replaceChildren(...l.map((x, i) => new Option(x, i))); enche('carro', carros); enche('especial', [...esp, 'SORTEIO']); enche('mapa', mapas); enche('nivel', niveis); enche('modo', modos);
     try { $('nome').value = localStorage.getItem('dc-nome') || ''; } catch { }
     $('criar').onclick = () => this.cria(); $('formEntrar').onsubmit = e => { e.preventDefault(); this.entra($('codigo').value); }; $('fechar').onclick = () => { this.sai(); this.fecha(); }; $('copiar').onclick = () => this.copia(); $('comecar').onclick = () => this.comeca();
-    for (const id of ['carro', 'especial']) $(id).onchange = () => { this.euMesmo(); }; for (const id of ['mapa', 'nivel', 'total']) $(id).onchange = () => { if (this.dono) { this.op_ = { mapa: +$('mapa').value, nivel: +$('nivel').value, total: +$('total').value }; this.avisa(); } };
+    for (const id of ['carro', 'especial']) $(id).onchange = () => { this.euMesmo(); }; for (const id of ['mapa', 'nivel', 'total', 'modo']) $(id).onchange = () => { if (this.dono) { this.op_ = this.escolhas(); this.avisa(); } };
     setInterval(() => this.pulso(), 1500); addEventListener('pagehide', () => this.peer?.destroy());
   }
+  escolhas() { return { mapa: +$('mapa').value, nivel: +$('nivel').value, total: +$('total').value, modo: +$('modo').value }; }
   aviso(t) { $('aviso').textContent = t || ''; }
   abre(codigo) {
-    const e = this.ex.Choice(); if (!this.dentro) { $('carro').value = e & 255; $('especial').value = (e >> 8) & 255; $('mapa').value = (e >> 16) & 255; $('nivel').value = e >> 24; $('total').value = 6; }
+    const e = this.ex.Choice(); if (!this.dentro) { $('carro').value = e & 255; $('especial').value = (e >> 8) & 255; $('mapa').value = (e >> 16) & 255; $('nivel').value = (e >> 24) & 7; $('total').value = 6; $('modo').value = (e >> 27) || 1; }
     $('sala').hidden = false; this.op.aoAbrir(); this.pinta(); if (codigo) { $('codigo').value = limpa(codigo).slice(0, 4); if ($('nome').value) this.entra($('codigo').value); else { this.aviso('Ponha seu nome e aperte Entrar.'); $('nome').focus(); } } else if (!this.dentro) $('nome').focus();
   }
   fecha() { $('sala').hidden = true; this.op.aoFechar(); }
@@ -32,7 +33,7 @@ export class Sala {
   // ------------------------------------------------------------------ entrar e sair
   cria(tent = 0) {
     const nome = this.meuNome(); this.limpo(); this.ocupado(true); this.aviso('Criando a sala...'); const c = Array.from(crypto.getRandomValues(new Uint32Array(4)), x => LETRAS[x % LETRAS.length]).join(''); const p = this.peer = this.novoPeer(PREFIXO + c); this.prazo = setTimeout(() => { if (!this.dentro) { this.limpo(); this.pinta(); this.aviso('O serviço que apresenta os jogadores não respondeu. Tente de novo.'); } }, 15000);
-    p.on('open', () => { if (this.peer !== p || this.dentro) return; clearTimeout(this.prazo); this.dentro = this.dono = true; this.codigo = c; this.eu = 0; this.op_ = { mapa: +$('mapa').value, nivel: +$('nivel').value, total: +$('total').value }; this.jogadores = [{ nome, carro: +$('carro').value, esp: +$('especial').value }]; this.ocupado(false); history.replaceState(null, '', this.url(c)); this.aviso(''); this.pinta(); });
+    p.on('open', () => { if (this.peer !== p || this.dentro) return; clearTimeout(this.prazo); this.dentro = this.dono = true; this.codigo = c; this.eu = 0; this.op_ = this.escolhas(); this.placar = { bots: 0, partidas: 0, ultimo: '' }; this.jogadores = [{ nome, carro: +$('carro').value, esp: +$('especial').value, v: 0 }]; this.ocupado(false); history.replaceState(null, '', this.url(c)); this.aviso(''); this.pinta(); });
     p.on('error', e => { if (this.peer !== p) return; if (e.type === 'unavailable-id' && tent < 4) return this.cria(tent + 1); if (!this.dentro) { this.limpo(); this.pinta(); this.aviso('Não deu pra criar a sala. Confira a internet e tente de novo.'); } });
     // cair do serviço não derruba quem já está ligado; só impede gente nova, então religa
     p.on('disconnected', () => { if (this.peer === p && !p.destroyed) setTimeout(() => { if (this.peer === p && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
@@ -43,7 +44,7 @@ export class Sala {
     const falha = t => { if (this.peer !== p) return; const jogava = this.jogando; this.limpo(); if (jogava) this.ex.EndOnline(); this.abre(); this.aviso(t); }; this.prazo = setTimeout(() => { if (!this.dentro) falha('Não consegui ligar com o dono da sala. A rede de um de vocês pode estar bloqueando a conexão direta.'); }, 20000);
     p.on('error', e => { if (!this.dentro) falha(e.type === 'peer-unavailable' ? 'Não existe sala com esse código agora.' : 'Não deu pra entrar. Confira a internet e tente de novo.'); });
     p.on('open', () => { if (this.peer !== p || this.lig.size) return; const c = p.connect(PREFIXO + cod, { reliable: true, serialization: 'json' }); const g = this.canais(c, -1); this.lig.set(0, g); c.on('open', () => { g.abre(); g.visto = performance.now(); c.send({ t: 'oi', v: VERSAO, nome, carro: +$('carro').value, esp: +$('especial').value }); });
-      c.on('data', m => { g.visto = performance.now(); if (m.t === 'nao') falha(m.motivo === 'cheia' ? 'A sala está cheia.' : 'Sua página está numa versão diferente da do dono. Vocês dois recarreguem a página.'); else if (m.t === 'sala') { clearTimeout(this.prazo); const novo = !this.dentro; this.dentro = true; this.codigo = cod; this.jogadores = m.jogadores.slice(0, MAX); this.eu = m.eu | 0; this.op_ = m.op; this.donoJoga = m.jogando; if (novo) { this.ocupado(false); history.replaceState(null, '', this.url(cod)); this.aviso(m.jogando ? 'Tem uma partida rolando. Você entra na próxima.' : ''); } else if (!m.jogando && $('aviso').textContent.startsWith('Tem uma')) this.aviso(''); this.pinta(); } else if (m.t === 'comeca') this.inicia(m); });
+      c.on('data', m => { g.visto = performance.now(); if (m.t === 'nao') falha(m.motivo === 'cheia' ? 'A sala está cheia.' : 'Sua página está numa versão diferente da do dono. Vocês dois recarreguem a página.'); else if (m.t === 'sala') { clearTimeout(this.prazo); const novo = !this.dentro; this.dentro = true; this.codigo = cod; this.jogadores = m.jogadores.slice(0, MAX); this.eu = m.eu | 0; this.op_ = m.op; this.placar = m.placar; this.donoJoga = m.jogando; if (novo) { this.ocupado(false); history.replaceState(null, '', this.url(cod)); this.aviso(m.jogando ? 'Tem uma partida rolando. Você entra na próxima.' : ''); } else if (!m.jogando && $('aviso').textContent.startsWith('Tem uma')) this.aviso(''); this.pinta(); } else if (m.t === 'comeca') this.inicia(m); });
       c.on('close', () => falha('A sala fechou: o dono saiu ou caiu.')); g.falha = () => falha('A conexão com o dono da sala caiu.'); });
   }
   sai() { this.limpo(); this.pinta(); this.aviso(''); }
@@ -56,7 +57,7 @@ export class Sala {
   }
   recebe(c) {
     const g = this.canais(c, 0); c.on('open', () => { g.abre(); if (this.lig.size >= MAX - 1) { c.send({ t: 'nao', motivo: 'cheia' }); setTimeout(() => c.close(), 500); } });
-    c.on('data', m => { g.visto = performance.now(); if (m.t === 'oi') { if (m.v !== VERSAO) { c.send({ t: 'nao', motivo: 'versao' }); return; } if (this.lig.size >= MAX - 1 || g.j) return; g.j = { nome: limpa(m.nome) || 'PILOTO', carro: inteiro(m.carro, 0, 5), esp: inteiro(m.esp, 0, 6) }; this.lig.set(c.connectionId, g); this.avisa(); } else if (m.t === 'eu' && g.j) { g.j.carro = inteiro(m.carro, 0, 5); g.j.esp = inteiro(m.esp, 0, 6); this.avisa(); } });
+    c.on('data', m => { g.visto = performance.now(); if (m.t === 'oi') { if (m.v !== VERSAO) { c.send({ t: 'nao', motivo: 'versao' }); return; } if (this.lig.size >= MAX - 1 || g.j) return; g.j = { nome: limpa(m.nome) || 'PILOTO', carro: inteiro(m.carro, 0, 5), esp: inteiro(m.esp, 0, 6), v: 0 }; this.lig.set(c.connectionId, g); this.avisa(); } else if (m.t === 'eu' && g.j) { g.j.carro = inteiro(m.carro, 0, 5); g.j.esp = inteiro(m.esp, 0, 6); this.avisa(); } });
     const fora = g.falha = () => { if (this.lig.get(c.connectionId) !== g) return; this.lig.delete(c.connectionId); if (this.jogando && g.lugar > 0) this.ex.NetDrop(g.lugar); c.close(); this.avisa(); }; c.on('close', fora); c.on('error', fora);
   }
   pulso() { if (!this.dentro) return; const t = performance.now(); for (const g of [...this.lig.values()]) { if (g.c.open) g.c.send({ t: 'p' }); if (t - g.visto > 12000) g.falha?.(); } }
@@ -64,25 +65,31 @@ export class Sala {
   // ------------------------------------------------------------------ sala
   euMesmo() { const carro = +$('carro').value, esp = +$('especial').value; if (this.dono) { Object.assign(this.jogadores[0], { carro, esp }); this.avisa(); } else if (this.dentro) this.lig.get(0)?.c.send({ t: 'eu', carro, esp }); }
   avisa() {
-    if (!this.dono) return; const gs = [...this.lig.values()].filter(g => g.j); this.jogadores = [this.jogadores[0], ...gs.map(g => g.j)]; gs.forEach((g, i) => { if (g.c.open) g.c.send({ t: 'sala', jogadores: this.jogadores, eu: i + 1, op: this.op_, jogando: this.jogando }); }); this.pinta();
+    if (!this.dono) return; const gs = [...this.lig.values()].filter(g => g.j); this.jogadores = [this.jogadores[0], ...gs.map(g => g.j)]; gs.forEach((g, i) => { if (g.c.open) g.c.send({ t: 'sala', jogadores: this.jogadores, eu: i + 1, op: this.op_, placar: this.placar, jogando: this.jogando }); }); this.pinta();
   }
   pinta() {
-    const d = this.dentro; $('entrada').hidden = d; $('dentro').hidden = !d; $('fechar').textContent = d ? 'Sair da sala' : 'Voltar ao menu'; if (!d) return; $('codigoSala').textContent = this.codigo; const js = this.jogadores || []; $('conta').textContent = js.length + ' de ' + MAX;
-    const li = js.map((j, i) => { const l = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'); l.style.setProperty('--cor', CORES[i]); a.textContent = j.nome + (i === this.eu ? ' (você)' : i === 0 ? ' (dono)' : ''); s.textContent = this.nomes.carros[j.carro] || ''; l.append(a, s); return l; }); const bots = Math.max(0, this.op_.total - js.length); if (bots) { const l = document.createElement('li'); l.className = 'vaga'; l.textContent = bots === 1 ? 'Mais 1 bot' : 'Mais ' + bots + ' bots'; li.push(l); } $('lista').replaceChildren(...li);
-    for (const id of ['mapa', 'nivel', 'total']) { $(id).disabled = !this.dono; $(id).value = this.op_[id]; } $('comecar').hidden = !this.dono; $('comecar').disabled = Math.max(js.length, this.op_.total) < 2; $('espera').hidden = this.dono; $('espera').textContent = this.donoJoga ? 'Partida em andamento. Você entra na próxima.' : 'Esperando o dono da sala começar.';
+    const d = this.dentro; $('entrada').hidden = d; $('dentro').hidden = !d; $('fechar').textContent = d ? 'Sair da sala' : 'Voltar ao menu'; if (!d) return; $('codigoSala').textContent = this.codigo; const js = this.jogadores || []; $('conta').textContent = js.length + ' de ' + MAX; const pl = this.placar || { bots: 0, partidas: 0 }, topo = Math.max(0, ...js.map(j => j.v | 0)); $('vit').hidden = !pl.partidas;
+    $('ultimo').hidden = !pl.partidas; $('ultimo').textContent = pl.partidas ? (pl.ultimo + ' ganhou a última. ') + (pl.partidas === 1 ? '1 partida' : pl.partidas + ' partidas') + (pl.bots ? ', ' + pl.bots + (pl.bots === 1 ? ' vencida' : ' vencidas') + ' por bots.' : '.') : '';
+    const li = js.map((j, i) => { const l = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'); l.style.setProperty('--cor', CORES[i]); a.textContent = j.nome + (i === this.eu ? ' (você)' : i === 0 ? ' (dono)' : ''); s.textContent = this.nomes.carros[j.carro] || ''; l.append(a, s); if (pl.partidas) { const v = document.createElement('i'); v.textContent = j.v | 0; v.title = 'Vitórias nesta sala'; if (j.v > 0 && j.v === topo) l.className = 'lider'; l.append(v); } return l; }); const bots = Math.max(0, this.op_.total - js.length); if (bots) { const l = document.createElement('li'); l.className = 'vaga'; l.textContent = bots === 1 ? 'Mais 1 bot' : 'Mais ' + bots + ' bots'; li.push(l); } $('lista').replaceChildren(...li);
+    for (const id of ['mapa', 'nivel', 'total', 'modo']) { $(id).disabled = !this.dono; $(id).value = this.op_[id]; } $('comecar').hidden = !this.dono; $('comecar').disabled = Math.max(js.length, this.op_.total) < 2; $('espera').hidden = this.dono; $('espera').textContent = this.donoJoga ? 'Partida em andamento. Você entra na próxima.' : 'Esperando o dono da sala começar.';
   }
 
   // ------------------------------------------------------------------ partida
   comeca() {
     if (!this.dono) return; const js = this.jogadores, total = Math.max(js.length, this.op_.total), sorte = n => crypto.getRandomValues(new Uint32Array(1))[0] % n, set = [], nomes = []; let livres = this.nomes.carros.map((_, i) => i).filter(i => !js.some(j => j.carro === i));
     for (let i = 0; i < total; i++) { const j = js[i]; if (j) { set.push(j.carro, j.esp === 6 ? sorte(6) : j.esp, 0, 0); nomes.push(j.nome); } else { if (!livres.length) livres = this.nomes.carros.map((_, k) => k); const c = livres.splice(sorte(livres.length), 1)[0]; set.push(c, sorte(6), 1, 0); nomes.push('BOT ' + this.nomes.carros[c]); } }
-    const m = { t: 'comeca', set, nomes, seed: sorte(1 << 30) + 1, nivel: this.op_.nivel, mapa: this.op_.mapa, id: (this.partida + 1) & 255 }; [...this.lig.values()].filter(g => g.j).forEach((g, i) => { g.lugar = i + 1; g.c.send({ ...m, eu: i + 1 }); }); this.inicia({ ...m, eu: 0 }); this.avisa();
+    const m = { t: 'comeca', set, nomes, seed: sorte(1 << 30) + 1, nivel: this.op_.nivel, mapa: this.op_.mapa, modo: this.op_.modo, id: (this.partida + 1) & 255 }; this.pistas = js.slice(); this.nomesPista = nomes; this.contou = false; [...this.lig.values()].filter(g => g.j).forEach((g, i) => { g.lugar = i + 1; g.c.send({ ...m, eu: i + 1 }); }); this.inicia({ ...m, eu: 0 }); this.avisa();
   }
   inicia(m) {
-    this.partida = m.id | 0; this.jogando = true; this.fecha(); this.aviso(''); this.ex.StartOnline(this.dono, m.eu | 0, m.set.slice(0, MAX * 4).map(x => x | 0), m.nomes.map(limpa).join('\n'), m.seed | 0, m.nivel | 0, m.mapa | 0);
+    this.partida = m.id | 0; this.jogando = true; this.fecha(); this.aviso(''); this.ex.StartOnline(this.dono, m.eu | 0, m.set.slice(0, MAX * 4).map(x => x | 0), m.nomes.map(limpa).join('\n'), m.seed | 0, m.nivel | 0, m.mapa | 0, m.modo | 0);
+  }
+  /// Dono: soma a vitória de quem ganhou. Quem saiu no meio virou bot, então conta como bot.
+  conta(lugar) {
+    if (this.contou || !this.dono) return; this.contou = true; const j = this.pistas[lugar], vivo = j && this.jogadores.includes(j); this.placar.partidas++; if (vivo) j.v = (j.v | 0) + 1; else this.placar.bots++; this.placar.ultimo = vivo ? j.nome : (this.nomesPista[lugar] || 'Um bot'); this.avisa();
   }
   /// Chamado a cada quadro: leva os pacotes do Core pros canais.
   rede(I, b, bulk, k) {
+    if (this.jogando && I[27] >> 3) this.conta((I[27] >> 3) - 1);
     if (this.jogando && !(I[27] & 4)) { this.jogando = false; if (this.dono) this.avisa(); } const n = I[k++]; for (let i = 0; i < n; i++, k += 4) {
       const para = I[k], len = I[k + 3], d = new Uint8Array(len + 1); d[0] = this.partida & 255; d.set(new Uint8Array(b, bulk + I[k + 2], len), 1); const g = this.dono ? [...this.lig.values()].find(x => x.lugar === para) : this.lig.get(0); const ch = g && (I[k + 1] ? g.r : g.f); if (!ch || ch.readyState !== 'open') continue; if (!I[k + 1] && ch.bufferedAmount > 30000) continue; ch.send(d);
     }
