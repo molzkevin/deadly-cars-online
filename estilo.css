@@ -40,3 +40,4 @@ h1 { font-size: 26px; line-height: 1.1; } h2 { font-size: 16px; color: var(--amb
 #toque .turbo { grid-area: 1 / 1; } #toque .troca { grid-area: 1 / 2; } #toque .arma { grid-area: 1 / 3; } #toque .especial { grid-area: 1 / 4; } #toque .re { grid-area: 2 / 1; } #toque .deriva { grid-area: 3 / 1; } #toque .fogo { grid-area: 2 / 2 / 4 / 5; }
 #pausa { position: absolute; top: 10px; left: 50%; margin-left: 76px; width: 44px; height: 36px; } #vire { display: none; }
 @media (orientation: portrait) { #vire { display: block; position: absolute; top: 12%; left: 0; right: 0; text-align: center; color: var(--ambar); } }
+#avisoSom { position: fixed; right: 14px; top: 14px; padding: 6px 12px; font-size: 13px; background: rgb(13 9 11 / .8); color: var(--ambar); pointer-events: none; white-space: nowrap; }

@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=ac81f5d7';
-import { Som } from './som.js?v=ac81f5d7';
-import { Controles } from './controles.js?v=ac81f5d7';
-import { Sala } from './sala.js?v=ac81f5d7';
-import { Toque } from './toque.js?v=ac81f5d7';
+import { Video } from './video.js?v=658b95fc';
+import { Som } from './som.js?v=658b95fc';
+import { Controles } from './controles.js?v=658b95fc';
+import { Sala } from './sala.js?v=658b95fc';
+import { Toque } from './toque.js?v=658b95fc';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -22,7 +22,7 @@ async function main() {
   const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
   for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
 
-  const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); const cheia = $('cheia');
+  const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); const cheia = $('cheia'), avisoSom = $('avisoSom');
   cheia.onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); tela.focus(); };
   const sala = new Sala(ex, { aoFechar: () => { ctl.ligado = true; tela.focus(); }, aoAbrir: () => { ctl.ligado = false; }, som });
   function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
@@ -30,7 +30,7 @@ async function main() {
 
   let antes = performance.now(), estado = -1; const custo = [];
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); toque.soma(c);
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); sala.rede(I, b, bulk, I[29]);

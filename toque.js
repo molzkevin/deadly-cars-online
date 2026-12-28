@@ -10,9 +10,10 @@ export class Toque {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) v.addEventListener(t, e => { if (e.pointerId === dono) solta(); });
     const caixa = r.querySelector('#botoes'); for (const [id, nome, seg, ap] of BOTOES) { const b = document.createElement('button'); b.type = 'button'; b.className = id; b.textContent = nome; b.tabIndex = -1; const fim = () => { b.classList.remove('on'); this.segura &= ~seg; if (id === 're') this.re = false; }; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { } b.classList.add('on'); this.segura |= seg; ctl.fila |= ap; if (id === 're') this.re = true; }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, fim); caixa.append(b); }
     r.querySelector('#pausa').addEventListener('pointerdown', e => { e.preventDefault(); ctl.fila |= 16; }); r.addEventListener('contextmenu', e => e.preventDefault());
-    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.ativo = true; else if (e.pointerType === 'mouse') this.ativo = false; }, true); if (matchMedia('(pointer: coarse)').matches) this.ativo = true;
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { this.ativo = true; ctl.pad = false; } else if (e.pointerType === 'mouse') this.ativo = false; }, true); if (matchMedia('(pointer: coarse)').matches) this.ativo = true;
   }
+  /// Quem usa o controle (portáteis como o Odin) não quer botões na tela nem acelerador automático; tocar traz de volta.
   /// jogando: a partida está na tela e aceita controle
-  mostra(jogando) { const v = this.ativo && jogando; if (this.raiz.hidden === v) { this.raiz.hidden = !v; if (!v) { this.larga(); this.segura = 0; this.re = false; } } this.vale = v; }
+  mostra(jogando) { if (this.ctl.pad) this.ativo = false; const v = this.ativo && jogando; if (this.raiz.hidden === v) { this.raiz.hidden = !v; if (!v) { this.larga(); this.segura = 0; this.re = false; } } this.vale = v; }
   soma(c) { if (!this.vale) return; if (Math.abs(this.virar) > Math.abs(c.virar)) c.virar = this.virar; c.segura |= this.segura; if (this.re) c.frear = 1; else if (!(this.segura & 1)) c.acelerar = 1; else c.acelerar = Math.max(c.acelerar, .6); }
 }
