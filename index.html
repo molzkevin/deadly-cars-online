@@ -8,7 +8,7 @@
 <meta property="og:title" content="Deadly Cars">
 <meta property="og:description" content="Combate de carros com visual de PS1. Entra na sala e vem pra briga.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23120c0e' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23d8341c' d='M1 2h4v1H1zM1 4h3v1H1zM1 6h2v1H1z'/%3E%3Cpath fill='%23e8dcc4' d='M6 1h1v6H6z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=7ccf56e6">
+<link rel="stylesheet" href="estilo.css?v=1581c139">
 </head>
 <body>
 <canvas id="tela" width="640" height="360" tabindex="0" aria-label="Deadly Cars"></canvas>
@@ -18,8 +18,6 @@
   <div class="barra"><span id="cargaBarra"></span></div>
   <p id="cargaTexto">Carregando</p>
 </div>
-
-<button id="cheia" type="button" hidden>Tela cheia</button>
 
 <p id="avisoSom" hidden>Toque ou clique na tela uma vez pra ligar o som</p>
 
@@ -35,31 +33,11 @@
       </div>
     </div>
 
-    <div id="dentro" hidden>
-      <div class="convite"><div><span>Código</span><strong id="codigoSala"></strong></div><button id="copiar" type="button">Copiar link de convite</button></div>
-      <div class="duas">
-        <div class="bloco"><h2>Na sala <em id="conta"></em><small id="vit" hidden>vitórias</small></h2><ol id="lista"></ol><p id="ultimo" class="nota" hidden></p></div>
-        <div class="bloco">
-          <label class="campo">Seu carro<select id="carro"></select></label>
-          <label class="campo">Seu especial<select id="especial"></select></label>
-          <button id="trocaTime" type="button" hidden>Trocar de time</button>
-        </div>
-      </div>
-      <div class="tres quatro">
-        <label class="campo">Modo<select id="modo"></select></label>
-        <label class="campo larga" hidden>Fase<select id="fase"></select></label>
-        <label class="campo">Arena<select id="mapa"></select></label>
-        <label class="campo">Bots<select id="nivel"></select></label>
-        <label class="campo">Carros<select id="total"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-      </div>
-      <button id="comecar" class="forte grande" type="button">Começar partida</button>
-      <p id="espera" class="nota" hidden>Esperando o dono da sala começar.</p>
-    </div>
     <p id="aviso" role="status"></p>
   </div>
 </section>
 <script src="compat.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="jogo.js?v=7ccf56e6"></script>
+<script type="module" src="jogo.js?v=1581c139"></script>
 </body>
 </html>

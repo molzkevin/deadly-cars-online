@@ -18,9 +18,15 @@ export class Som {
   toca(I, F, k, gravados) {
     this.gravados = gravados;
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, vol = F[k], vm = F[k + 1], mus = F[k + 2], n = I[k + 3]; k += 4;
-    for (let i = 0; i <= n; i++, k += 6) { const pneu = i === n; this.motor(i, I[k], this.lugar(F, F[k + 1], F[k + 2], F[k + 3]), F[k + 4] * vol * (pneu ? 1 : .75), F[k + 5], t); }
-    const im = I[k++]; if (!this.musica) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[im]; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.saida); s.start(); this.musica = g; } this.musica.gain.setTargetAtTime(mus * vm * .7, t, .4);
+    for (let i = 0; i <= n + 1; i++, k += 6) { const pneu = i >= n; this.motor(i, I[k], this.lugar(F, F[k + 1], F[k + 2], F[k + 3]), F[k + 4] * vol * (pneu ? 1 : .75), F[k + 5], t); }
+    const im = I[k++], fx = I[k++]; if (fx !== this.quer && t > (this.espera || 0)) this.trilha(fx, im); if (this.musica) this.musica.gain.setTargetAtTime(mus * vm, t, mus < .6 ? .12 : .4);
     let q = I[k++]; for (; q > 0; q--, k += 7) { const flat = I[k + 1], l = flat ? { v: 1, p: 0 } : this.lugar(F, F[k + 2], F[k + 3], F[k + 4]), v = Math.min(1, F[k + 5] * vol) * l.v; if (v < .004 || (this.vozes > 34 && !flat)) continue; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.som(I[k]); s.playbackRate.value = Math.max(.1, F[k + 6]); g.gain.value = v; p.pan.value = l.p; s.connect(g).connect(p).connect(this.saida); this.vozes++; s.onended = () => { this.vozes--; p.disconnect(); }; s.start(); }
+  }
+  /// Troca a música com passagem suave. Cada trilha é um mp3 com sobra dos dois lados: só o miolo repete, então a emenda não aparece.
+  async trilha(n, reserva) {
+    this.quer = n; const c = this.ctx; let b = null, a = 0, z = 0; try { this.voltas ??= await (await fetch('musica/voltas.json')).json(); const r = await fetch('musica/' + n + '.mp3'); if (!r.ok) throw 0; b = await c.decodeAudioData(await r.arrayBuffer()); a = this.voltas.sobra; z = a + this.voltas.segundos[n]; if (z > b.duration) throw 0; } catch { b = null; }
+    if (this.quer !== n) return; if (!b) { this.espera = c.currentTime + 20; if (this.musica) { this.quer = -1; return; } b = this.buf[reserva]; a = 0; z = b.duration; this.quer = -1; }   // sem internet: fica a que já toca, ou a sintetizada
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, velha = this.musica, fv = this.fonte; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.value = 0; s.connect(g).connect(this.saida); s.start(t, a); this.musica = g; this.fonte = s; this.tocando = n; if (velha) { velha.gain.cancelScheduledValues(t); velha.gain.setTargetAtTime(0, t, .25); fv.stop(t + 1.5); fv.onended = () => velha.disconnect(); }
   }
   motor(i, id, l, v, tom, t) {
     const som = this.som(id); let m = this.loops[i]; if (!m || m.som !== som) { if (m) { m.s.stop(t + .1); m.g.gain.setTargetAtTime(0, t, .03); } const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = som; s.loop = true; g.gain.value = 0; s.connect(g).connect(p).connect(this.saida); s.start(0, Math.random() * s.buffer.duration * .9); m = this.loops[i] = { som, s, g, p }; }

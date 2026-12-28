@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=7ccf56e6';
-import { Som } from './som.js?v=7ccf56e6';
-import { Controles } from './controles.js?v=7ccf56e6';
-import { Sala } from './sala.js?v=7ccf56e6';
-import { Toque } from './toque.js?v=7ccf56e6';
+import { Video } from './video.js?v=1581c139';
+import { Som } from './som.js?v=1581c139';
+import { Controles } from './controles.js?v=1581c139';
+import { Sala } from './sala.js?v=1581c139';
+import { Toque } from './toque.js?v=1581c139';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -23,21 +23,31 @@ async function main() {
   const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
   for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
 
-  const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); const cheia = $('cheia'), avisoSom = $('avisoSom');
-  cheia.onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); tela.focus(); };
+  let estado = -1; const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); ctl.mapa(ex.Buttons()); const avisoSom = $('avisoSom');
+  // tela cheia: pelo botão do menu, F11 ou Alt+Enter. Quem usou uma vez volta nela no primeiro clique da próxima visita
+  const raiz = document.documentElement, pede = raiz.requestFullscreen || raiz.webkitRequestFullscreen, cheio = () => !!(document.fullscreenElement || document.webkitFullscreenElement), lembra = v => { try { localStorage.setItem('dc-cheia', v); } catch { } };
+  const entraCheia = async () => { try { await pede.call(raiz, { navigationUI: 'hide' }); await navigator.keyboard?.lock?.(['Escape']); } catch { } }; const trocaCheia = () => { if (cheio()) { lembra(0); (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else if (pede) { lembra(1); entraCheia(); } tela.focus(); };
+  const contaTela = () => ex.Screen(!!pede && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true), cheio()); contaTela(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, contaTela);
+  addEventListener('keydown', e => { if (pede && (e.code === 'F11' || (e.altKey && e.code === 'Enter'))) { e.preventDefault(); if (!e.repeat) trocaCheia(); } });
+  let volta = false; try { volta = localStorage.getItem('dc-cheia') === '1'; } catch { } const primeiro = e => { if (!volta || e.code === 'F11' || e.code === 'Escape') return; volta = false; if (!cheio()) entraCheia(); }; for (const n of ['pointerup', 'keydown']) addEventListener(n, primeiro);
+  // durante a partida o mouse fica preso no jogo: não foge pra outra tela nem clica fora. Esc solta e pausa
+  const preso = () => document.pointerLockElement === tela, prende = () => { if (estado !== 1 || !ctl.ligado || !ctl.mouse || preso() || !tela.requestPointerLock || document.hidden) return; try { tela.requestPointerLock()?.catch?.(() => { }); } catch { } };
+  for (const n of ['mousedown', 'keydown']) addEventListener(n, e => { if (e.code !== 'Escape') prende(); }); document.addEventListener('pointerlockchange', () => { if (!preso() && estado === 1 && ctl.ligado) ctl.pausa(); });
   const sala = new Sala(ex, { aoFechar: () => { ctl.ligado = true; tela.focus(); }, aoAbrir: () => { ctl.ligado = false; }, som });
   function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
   addEventListener('resize', ajusta); ajusta();
 
   const pads = ex.Pads(), poe = D => { const f = new Float32Array(mem(), pads, 30); D.forEach((d, i) => f.set([d.virar, d.acelerar, d.frear, d.segura, d.aperta, d.ligado], i * 6)); };
-  let antes = performance.now(), estado = -1; const custo = [];
+  let antes = performance.now(); const custo = [];
   function quadro(agora, desenha) {
     const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
-    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
+    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); ex.Raw(ctl.cruPad, ctl.cruTecla, ctl.estilo); ctl.cruPad = ctl.cruTecla = -1; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]);
-      if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
+      if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; if (estado === 1) prende(); else if (preso()) document.exitPointerLock(); }
+      ctl.escuta = !!(I[27] & 1024); if (I[27] & 2048) ctl.mapa(ex.Buttons());
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
+      if (I[27] & 4096) { const a = ex.LobbyActs().split('\n'); if (a.includes('cheia')) trocaCheia(); const r = a.filter(x => x !== 'cheia').join('\n'); if (r) sala.atos(r); }
       if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
     if (desenha) { custo.push(performance.now() - t0); if (custo.length > 240) custo.shift(); }
   }
