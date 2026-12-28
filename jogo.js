@@ -1,16 +1,17 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=658b95fc';
-import { Som } from './som.js?v=658b95fc';
-import { Controles } from './controles.js?v=658b95fc';
-import { Sala } from './sala.js?v=658b95fc';
-import { Toque } from './toque.js?v=658b95fc';
+import { Video } from './video.js?v=83e30b65';
+import { Som } from './som.js?v=83e30b65';
+import { Controles } from './controles.js?v=83e30b65';
+import { Sala } from './sala.js?v=83e30b65';
+import { Toque } from './toque.js?v=83e30b65';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
 const respira = () => new Promise(r => setTimeout(r));
 
 async function main() {
+  if (window.dcParou) return;   // compat.js já disse o que falta
   const tela = $('tela'); let video;
   try { video = new Video(tela); } catch (e) { texto.textContent = 'Este navegador não tem WebGL 2. Tente no Chrome, Edge ou Firefox atualizado.'; return; }
   const rt = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { barra.style.width = Math.round(70 * a / Math.max(1, b)) + '%'; } }).create();
@@ -28,11 +29,12 @@ async function main() {
   function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
   addEventListener('resize', ajusta); ajusta();
 
+  const pads = ex.Pads(), poe = D => { const f = new Float32Array(mem(), pads, 30); D.forEach((d, i) => f.set([d.virar, d.acelerar, d.frear, d.segura, d.aperta, d.ligado], i * 6)); };
   let antes = performance.now(), estado = -1; const custo = [];
   function quadro(agora, desenha) {
     const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
-    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
+    let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); sala.rede(I, b, bulk, I[29]);
       if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
@@ -47,4 +49,4 @@ async function main() {
   $('carga').remove(); tela.focus(); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
   const conv = new URLSearchParams(location.search).get('sala'); if (conv) sala.abre(conv);
 }
-main().catch(e => { console.error(e); texto.textContent = 'O jogo não abriu. Recarregue a página; se continuar, tente outro navegador.'; });
+main().catch(e => { console.error(e); texto.innerHTML = 'O jogo não abriu. Recarregue a página; se continuar, <a href="teste.html">teste este aparelho</a>.'; });
