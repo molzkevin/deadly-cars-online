@@ -1,7 +1,7 @@
 // Sala online sem servidor próprio. O PeerJS só apresenta os navegadores; o jogo viaja direto entre eles.
 // O dono da sala simula a partida. Mensagens da sala vão em JSON; as da partida em dois canais binários.
 // A tela de dentro da sala é desenhada pelo jogo (Lobby.cs); aqui no HTML fica só a entrada: nome e código.
-const VERSAO = 9, PREFIXO = 'deadly-cars-v9-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6;
+const VERSAO = 10, PREFIXO = 'deadly-cars-v10-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6;
 const $ = id => document.getElementById(id);
 const limpa = s => String(s || '').toUpperCase().replace(/[^A-Z0-9ÁÂÃÉÊÍÓÔÕÚÇ ]/g, '').trim().slice(0, 12);
 const emTimes = modo => modo === 3 || modo === 4, HORDA = 5, CAMPANHA = 6, FASE = 100, ESPECIAL = 6;   // mesma ordem do GameApp
@@ -60,7 +60,7 @@ export class Sala {
   }
   recebe(c) {
     const g = this.canais(c, 0); c.on('open', () => { g.abre(); if (this.lig.size >= MAX - 1) { c.send({ t: 'nao', motivo: 'cheia' }); setTimeout(() => c.close(), 500); } });
-    c.on('data', m => { g.visto = performance.now(); if (m.t === 'oi') { if (m.v !== VERSAO) { c.send({ t: 'nao', motivo: 'versao' }); return; } if (this.lig.size >= MAX - 1 || g.j) return; g.j = { nome: limpa(m.nome) || 'PILOTO', carro: inteiro(m.carro, 0, this.nomes.carros.length - 1), v: 0, time: this.menorTime(), pin: inteiro(m.pin, 0, 9), ok: 0 }; this.lig.set(c.connectionId, g); this.avisa(); } else if (m.t === 'eu' && g.j) { g.j.carro = inteiro(m.carro, 0, this.nomes.carros.length - 1); g.j.pin = inteiro(m.pin, 0, 9); g.j.time = inteiro(m.time, 0, 1); g.j.ok = m.ok ? 1 : 0; this.avisa(); } });
+    c.on('data', m => { g.visto = performance.now(); if (m.t === 'oi') { if (m.v !== VERSAO) { c.send({ t: 'nao', motivo: 'versao' }); return; } if (this.lig.size >= MAX - 1 || g.j) return; g.j = { nome: limpa(m.nome) || 'PILOTO', carro: this.livre(inteiro(m.carro, 0, this.nomes.carros.length - 1)), v: 0, time: this.menorTime(), pin: inteiro(m.pin, 0, 9), ok: 0 }; this.lig.set(c.connectionId, g); this.avisa(); } else if (m.t === 'eu' && g.j) { { const c = inteiro(m.carro, 0, this.nomes.carros.length - 1); if (!this.jogadores.some(j => j !== g.j && j.carro === c)) g.j.carro = c; } g.j.pin = inteiro(m.pin, 0, 9); g.j.time = inteiro(m.time, 0, 1); g.j.ok = m.ok ? 1 : 0; this.avisa(); } });
     const fora = g.falha = () => { if (this.lig.get(c.connectionId) !== g) return; this.lig.delete(c.connectionId); if (this.jogando && g.lugar > 0) this.ex.NetDrop(g.lugar); c.close(); this.avisa(); }; c.on('close', fora); c.on('error', fora);
   }
   pulso() { if (!this.dentro) return; const t = performance.now(); for (const g of [...this.lig.values()]) { if (g.c.open) g.c.send({ t: 'p' }); if (t - g.visto > 12000) g.falha?.(); } }
@@ -71,10 +71,12 @@ export class Sala {
     for (const a of txt.split('\n')) {
       const [q, r = ''] = a.split(':'), n = r.split(',').map(x => x | 0); if (q === 'sair') { this.sai(); return; } if (!this.dentro) continue;
       if (q === 'copiar') this.copia(); else if (q === 'comecar') this.comeca();
-      else if (q === 'eu') { const eu = { carro: n[0], pin: n[1], time: n[2], ok: n[3] }; if (this.dono) { Object.assign(this.jogadores[0], eu, { ok: 0 }); this.avisa(); } else this.lig.get(0)?.c.send({ t: 'eu', ...eu }); }
+      else if (q === 'eu') { const eu = { carro: n[0], pin: n[1], time: n[2], ok: n[3] }; if (this.dono) { if (this.jogadores.some((j, i) => i && j.carro === eu.carro)) eu.carro = this.jogadores[0].carro; Object.assign(this.jogadores[0], eu, { ok: 0 }); this.avisa(); } else this.lig.get(0)?.c.send({ t: 'eu', ...eu }); }
       else if (q === 'op' && this.dono) { this.op_ = { mapa: n[0], nivel: n[1], total: n[2], modo: n[3], fase: n[4] }; this.nota = ''; this.avisa(); }
     }
   }
+  /// Ninguém repete carro: se o que a pessoa trouxe já tem dono, ganha um livre ao acaso.
+  livre(c) { const tem = k => this.jogadores.some(j => j.carro === k), l = this.nomes.carros.map((_, k) => k).filter(k => !tem(k)); return tem(c) ? l[Math.floor(Math.random() * l.length)] : c; }
   menorTime() { const n = this.jogadores.filter(j => j.time).length; return n * 2 < this.jogadores.length ? 1 : 0; }
   avisa() {
     if (!this.dono) return; const gs = [...this.lig.values()].filter(g => g.j); this.jogadores = [this.jogadores[0], ...gs.map(g => g.j)]; gs.forEach((g, i) => { if (g.c.open) g.c.send({ t: 'sala', jogadores: this.jogadores, eu: i + 1, op: this.op_, placar: this.placar, jogando: this.jogando }); }); this.pinta();
