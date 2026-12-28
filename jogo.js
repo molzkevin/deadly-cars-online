@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=1581c139';
-import { Som } from './som.js?v=1581c139';
-import { Controles } from './controles.js?v=1581c139';
-import { Sala } from './sala.js?v=1581c139';
-import { Toque } from './toque.js?v=1581c139';
+import { Video } from './video.js?v=b52ce83b';
+import { Som } from './som.js?v=b52ce83b';
+import { Controles } from './controles.js?v=b52ce83b';
+import { Sala } from './sala.js?v=b52ce83b';
+import { Toque } from './toque.js?v=b52ce83b';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -31,8 +31,12 @@ async function main() {
   addEventListener('keydown', e => { if (pede && (e.code === 'F11' || (e.altKey && e.code === 'Enter'))) { e.preventDefault(); if (!e.repeat) trocaCheia(); } });
   let volta = false; try { volta = localStorage.getItem('dc-cheia') === '1'; } catch { } const primeiro = e => { if (!volta || e.code === 'F11' || e.code === 'Escape') return; volta = false; if (!cheio()) entraCheia(); }; for (const n of ['pointerup', 'keydown']) addEventListener(n, primeiro);
   // durante a partida o mouse fica preso no jogo: não foge pra outra tela nem clica fora. Esc solta e pausa
-  const preso = () => document.pointerLockElement === tela, prende = () => { if (estado !== 1 || !ctl.ligado || !ctl.mouse || preso() || !tela.requestPointerLock || document.hidden) return; try { tela.requestPointerLock()?.catch?.(() => { }); } catch { } };
-  for (const n of ['mousedown', 'keydown']) addEventListener(n, e => { if (e.code !== 'Escape') prende(); }); document.addEventListener('pointerlockchange', () => { if (!preso() && estado === 1 && ctl.ligado) ctl.pausa(); });
+  let pedido = -1e4;   // um pedido por vez: repetir enquanto o navegador ainda responde cancela o primeiro
+  const preso = () => document.pointerLockElement === tela, prende = () => { const t = performance.now(); if (estado !== 1 || !ctl.ligado || !ctl.mouse || preso() || !tela.requestPointerLock || document.hidden || t < pedido + 900) return; pedido = t; try { tela.requestPointerLock()?.catch?.(() => { }); } catch { } };
+  // o navegador só deixa prender logo depois de um clique ou tecla; quem entrou na partida sem clicar prende no primeiro que der, e enquanto isso vê o aviso
+  for (const n of ['mousedown', 'mouseup', 'keydown', 'mousemove']) addEventListener(n, e => { if (e.code !== 'Escape' && (n !== 'mousemove' || navigator.userActivation?.isActive)) prende(); }, true);
+  const avisoMouse = $('avisoMouse'); let soltoT = 0; const contaMouse = dt => { soltoT = estado === 1 && ctl.ligado && ctl.mouse && !!tela.requestPointerLock && !preso() ? soltoT + dt : 0; avisoMouse.hidden = soltoT < 0.6; if (soltoT > (contaMouse.vez || 0) + 0.4 && navigator.userActivation?.isActive) { contaMouse.vez = soltoT; prende(); } else if (!soltoT) contaMouse.vez = 0; tela.style.cursor = estado === 1 && soltoT < 0.6 ? 'none' : 'default'; };
+  document.addEventListener('pointerlockchange', e => { if (!preso() && estado === 1 && ctl.ligado) ctl.pausa(e.timeStamp); });
   const sala = new Sala(ex, { aoFechar: () => { ctl.ligado = true; tela.focus(); }, aoAbrir: () => { ctl.ligado = false; }, som });
   function ajusta() { const r = devicePixelRatio || 1, W = innerWidth * r, H = innerHeight * r; let s = Math.min(W / 640, H / 360); if (s >= 1 && s - Math.floor(s) < 0.12) s = Math.floor(s); tela.style.width = 640 * s / r + 'px'; tela.style.height = 360 * s / r + 'px'; }
   addEventListener('resize', ajusta); ajusta();
@@ -40,11 +44,11 @@ async function main() {
   const pads = ex.Pads(), poe = D => { const f = new Float32Array(mem(), pads, 30); D.forEach((d, i) => f.set([d.virar, d.acelerar, d.frear, d.segura, d.aperta, d.ligado], i * 6)); };
   let antes = performance.now(); const custo = [];
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); ex.Raw(ctl.cruPad, ctl.cruTecla, ctl.estilo); ctl.cruPad = ctl.cruTecla = -1; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]);
-      if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; if (estado === 1) prende(); else if (preso()) document.exitPointerLock(); }
+      if (I[26] !== estado) { estado = I[26]; if (estado === 1) prende(); else if (preso()) document.exitPointerLock(); }
       ctl.escuta = !!(I[27] & 1024); if (I[27] & 2048) ctl.mapa(ex.Buttons());
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
       if (I[27] & 4096) { const a = ex.LobbyActs().split('\n'); if (a.includes('cheia')) trocaCheia(); const r = a.filter(x => x !== 'cheia').join('\n'); if (r) sala.atos(r); }

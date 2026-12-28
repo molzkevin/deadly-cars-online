@@ -22,4 +22,4 @@ Aqui fica só o jogo pronto, gerado automaticamente.
 
 Usa [PeerJS](https://peerjs.com) (licença MIT, em `lib/peerjs-LICENSE.txt`) e o runtime do [.NET](https://github.com/dotnet/runtime) (licença MIT).
 
-Parte dos modelos 3D foi criada com Meshy (IA). Sons gravados CC0 da USC Cinema / Sunset Editorial Collection e da Still North Media. PeerJS (MIT) e .NET (MIT).
+Parte dos modelos 3D foi criada com Meshy (IA). As falas dos pilotos são vozes de IA (Kokoro-82M, licença Apache 2.0). Sons e gritos gravados CC0 da USC Cinema / Sunset Editorial Collection e da Still North Media. PeerJS (MIT) e .NET (MIT).
