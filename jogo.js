@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=83e30b65';
-import { Som } from './som.js?v=83e30b65';
-import { Controles } from './controles.js?v=83e30b65';
-import { Sala } from './sala.js?v=83e30b65';
-import { Toque } from './toque.js?v=83e30b65';
+import { Video } from './video.js?v=7ccf56e6';
+import { Som } from './som.js?v=7ccf56e6';
+import { Controles } from './controles.js?v=7ccf56e6';
+import { Sala } from './sala.js?v=7ccf56e6';
+import { Toque } from './toque.js?v=7ccf56e6';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -35,7 +35,7 @@ async function main() {
     const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
-      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); sala.rede(I, b, bulk, I[29]);
+      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]);
       if (I[26] !== estado) { estado = I[26]; tela.style.cursor = estado === 1 ? 'none' : 'default'; cheia.hidden = estado !== 0 || !document.fullscreenEnabled; }
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
       if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
