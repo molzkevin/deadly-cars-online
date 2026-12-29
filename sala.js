@@ -3,7 +3,7 @@
 // Se o dono cai, os outros combinam sozinhos quem assume: a sala muda de endereço (código-1, código-2...) e o novo
 // dono continua a partida da cópia que já tinha. Quem só perdeu a internet por uns segundos religa e pega o carro de volta.
 // A tela de dentro da sala é desenhada pelo jogo (Lobby.cs); aqui no HTML fica só a entrada: nome e código.
-const VERSAO = 11, PREFIXO = 'deadly-cars-v11-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6;
+const VERSAO = 12, PREFIXO = 'deadly-cars-v12-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX = 6;
 const $ = id => document.getElementById(id);
 const limpa = s => String(s || '').toUpperCase().replace(/[^A-Z0-9ÁÂÃÉÊÍÓÔÕÚÇ ]/g, '').trim().slice(0, 12);
 const emTimes = modo => modo === 3 || modo === 4, HORDA = 5, CAMPANHA = 7, FASE = 100, ESPECIAL = 6;   // mesma ordem do GameApp
