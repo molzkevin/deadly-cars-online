@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=a932b808';
-import { Som } from './som.js?v=a932b808';
-import { Controles } from './controles.js?v=a932b808';
-import { Sala } from './sala.js?v=a932b808';
-import { Toque } from './toque.js?v=a932b808';
+import { Video } from './video.js?v=1e8a755e';
+import { Som } from './som.js?v=1e8a755e';
+import { Controles } from './controles.js?v=1e8a755e';
+import { Sala } from './sala.js?v=1e8a755e';
+import { Toque } from './toque.js?v=1e8a755e';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -18,7 +18,7 @@ async function main() {
   const ex = (await rt.getAssemblyExports('DeadlyCars.Web.dll')).DeadlyCars.Web.Bridge;
   await rt.runMain('DeadlyCars.Web', []);
   const mem = () => rt.localHeapViewU8().buffer;
-  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); ex.House(location.hostname); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
+  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); ex.House(location.hostname); if (matchMedia('(pointer: coarse)').matches) ex.Look(0); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
   await respira(); video.texturas(ex, mem); barra.style.width = '82%';
   const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
   for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
@@ -43,11 +43,13 @@ async function main() {
 
   const pads = ex.Pads(), poe = D => { const f = new Float32Array(mem(), pads, 30); D.forEach((d, i) => f.set([d.virar, d.acelerar, d.frear, d.segura, d.aperta, d.ligado], i * 6)); };
   let antes = performance.now(); const custo = [];
+  // PC que não dá conta do visual bonito: dois trechos seguidos de 2 s abaixo de uns 36 quadros por segundo baixam um degrau
+  let ritmo = [], ruim = 0; const mede = dt => { ritmo.push(dt); if (ritmo.reduce((a, b) => a + b, 0) < 2) return; ritmo.sort((a, b) => a - b); ruim = ritmo[ritmo.length >> 1] > .0278 ? ruim + 1 : 0; ritmo = []; if (ruim > 1) { ruim = 0; ex.Slower(); } };
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; if (desenha && !document.hidden) mede(dt); else ritmo = []; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); ex.Raw(ctl.cruPad, ctl.cruTecla, ctl.estilo); ctl.cruPad = ctl.cruTecla = -1; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
-      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]);
+      if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]); video.completa();
       if (I[26] !== estado) { estado = I[26]; if (estado === 1) prende(); else if (preso()) document.exitPointerLock(); }
       ctl.escuta = !!(I[27] & 1024); if (I[27] & 2048) ctl.mapa(ex.Buttons());
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
