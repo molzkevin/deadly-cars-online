@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=428e379d';
-import { Som } from './som.js?v=428e379d';
-import { Controles } from './controles.js?v=428e379d';
-import { Sala } from './sala.js?v=428e379d';
-import { Toque } from './toque.js?v=428e379d';
+import { Video } from './video.js?v=8e3e663e';
+import { Som } from './som.js?v=8e3e663e';
+import { Controles } from './controles.js?v=8e3e663e';
+import { Sala } from './sala.js?v=8e3e663e';
+import { Toque } from './toque.js?v=8e3e663e';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -18,7 +18,7 @@ async function main() {
   const ex = (await rt.getAssemblyExports('DeadlyCars.Web.dll')).DeadlyCars.Web.Bridge;
   await rt.runMain('DeadlyCars.Web', []);
   const mem = () => rt.localHeapViewU8().buffer;
-  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
+  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); ex.House(location.hostname); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
   await respira(); video.texturas(ex, mem); barra.style.width = '82%';
   const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
   for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }

@@ -20,6 +20,8 @@ Para jogar com amigos: **JOGAR ONLINE > Criar sala > Copiar link de convite**. P
 
 Aqui fica só o jogo pronto, gerado automaticamente.
 
+**© 2026 molzkevin. Todos os direitos reservados.** Pode jogar e divulgar o link; não pode copiar pra outro site, vender ou reaproveitar as peças. Veja [LICENCA.txt](LICENCA.txt).
+
 Usa [PeerJS](https://peerjs.com) (licença MIT, em `lib/peerjs-LICENSE.txt`) e o runtime do [.NET](https://github.com/dotnet/runtime) (licença MIT).
 
 Parte dos modelos 3D foi criada com Meshy (IA). As falas dos pilotos são vozes de IA (Kokoro-82M, licença Apache 2.0). Sons e gritos gravados CC0 da USC Cinema / Sunset Editorial Collection e da Still North Media. PeerJS (MIT) e .NET (MIT).

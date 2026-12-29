@@ -1,0 +1,12 @@
+Deadly Cars
+Copyright (c) 2026 molzkevin. Todos os direitos reservados.
+
+Você pode jogar de graça no endereço oficial e divulgar o link:
+https://molzkevin.github.io/deadly-cars-online/
+
+Sem autorização por escrito do autor, não é permitido copiar o jogo para outro
+site, redistribuir os arquivos, vender, modificar ou usar os carros, arenas,
+personagens, nomes, textos, músicas e código em outro projeto.
+
+Partes de terceiros continuam com as licenças delas (veja o README): PeerJS e
+.NET (MIT), sons CC0 e as demais citadas lá. Esta licença não muda nada nelas.
