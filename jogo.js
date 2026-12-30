@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=1ce7961f';
-import { Som } from './som.js?v=1ce7961f';
-import { Controles } from './controles.js?v=1ce7961f';
-import { Sala } from './sala.js?v=1ce7961f';
-import { Toque } from './toque.js?v=1ce7961f';
+import { Video } from './video.js?v=c42cec9b';
+import { Som } from './som.js?v=c42cec9b';
+import { Controles } from './controles.js?v=c42cec9b';
+import { Sala } from './sala.js?v=c42cec9b';
+import { Toque } from './toque.js?v=c42cec9b';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
