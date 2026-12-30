@@ -9,4 +9,4 @@ site, redistribuir os arquivos, vender, modificar ou usar os carros, arenas,
 personagens, nomes, textos, músicas e código em outro projeto.
 
 Partes de terceiros continuam com as licenças delas (veja o README): PeerJS e
-.NET (MIT), sons CC0 e as demais citadas lá. Esta licença não muda nada nelas.
+.NET (MIT), músicas de Kevin MacLeod (incompetech.com, CC BY 4.0), sons CC0 e as demais citadas lá. Esta licença não muda nada nelas.

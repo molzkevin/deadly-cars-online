@@ -4,13 +4,13 @@ export class Som {
   guarda(i, d, laco) { this.bruto[i] = new Float32Array(d); this.laco[i] = laco; }
   acorda() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 'interactive' }); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; lim.connect(c.destination); this.saida = c.createGain(); this.saida.gain.value = .85; this.saida.connect(lim);
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 'interactive' }); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; const fim = c.createDynamicsCompressor(); fim.threshold.value = -2; fim.knee.value = 0; fim.ratio.value = 20; fim.attack.value = .002; fim.release.value = .08; this.geral = c.createGain(); this.geral.connect(fim).connect(c.destination); lim.connect(this.geral); this.saida = c.createGain(); this.saida.gain.value = .85; this.saida.connect(lim);   // a música vai por fora do primeiro limitador: explosão não abaixa ela
     this.bruto.forEach((d, i) => { const b = c.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); this.buf[i] = b; }); this.bruto = []; this.baixa();
   }
   /// gravações: chegam depois; enquanto não chegam (ou se falharem) toca a síntese
   baixa() { this.nomes.forEach(async (n, i) => { if (!n) return; try { const r = await fetch('sons/' + n + '.wav'); if (r.ok) this.grav[i] = await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { } }); }
   som(i) { return this.gravados && this.grav[i] || this.buf[i]; }
-  escondido(sim) { if (!this.ctx) return; if (sim) this.saida.gain.setTargetAtTime(0, this.ctx.currentTime, .05); else { this.saida.gain.setTargetAtTime(.85, this.ctx.currentTime, .05); this.ctx.resume(); } }
+  escondido(sim) { if (!this.ctx) return; if (sim) this.geral.gain.setTargetAtTime(0, this.ctx.currentTime, .05); else { this.geral.gain.setTargetAtTime(1, this.ctx.currentTime, .05); this.ctx.resume(); } }
   lugar(F, x, y, z) {
     const dx = x - F[1], dy = y - F[2], dz = z - F[3], d = Math.hypot(dx, dy, dz); let rx = F[6], rz = -F[4]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
     return { v: Math.max(0, Math.min(1, 1 - (d - 9) / 96)), p: d < .5 ? 0 : Math.max(-1, Math.min(1, (dx * rx + dz * rz) / d)) * .75 * Math.min(1, d / 9) };
@@ -26,7 +26,7 @@ export class Som {
   async trilha(n, reserva) {
     this.quer = n; const c = this.ctx; let b = null, a = 0, z = 0; try { this.voltas ??= await (await fetch('musica/voltas.json')).json(); const r = await fetch('musica/' + n + '.mp3'); if (!r.ok) throw 0; b = await c.decodeAudioData(await r.arrayBuffer()); a = this.voltas.sobra; z = a + this.voltas.segundos[n]; if (z > b.duration) throw 0; } catch { b = null; }
     if (this.quer !== n) return; if (!b) { this.espera = c.currentTime + 20; if (this.musica) { this.quer = -1; return; } b = this.buf[reserva]; a = 0; z = b.duration; this.quer = -1; }   // sem internet: fica a que já toca, ou a sintetizada
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, velha = this.musica, fv = this.fonte; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.value = 0; s.connect(g).connect(this.saida); s.start(t, a); this.musica = g; this.fonte = s; this.tocando = n; if (velha) { velha.gain.cancelScheduledValues(t); velha.gain.setTargetAtTime(0, t, .25); fv.stop(t + 1.5); fv.onended = () => velha.disconnect(); }
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, velha = this.musica, fv = this.fonte; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.value = 0; s.connect(g).connect(this.geral); s.start(t, a); this.musica = g; this.fonte = s; this.tocando = n; if (velha) { velha.gain.cancelScheduledValues(t); velha.gain.setTargetAtTime(0, t, .25); fv.stop(t + 1.5); fv.onended = () => velha.disconnect(); }
   }
   motor(i, id, l, v, tom, t) {
     const som = this.som(id); let m = this.loops[i]; if (!m || m.som !== som) { if (m) { m.s.stop(t + .1); m.g.gain.setTargetAtTime(0, t, .03); } const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = som; s.loop = true; g.gain.value = 0; s.connect(g).connect(p).connect(this.saida); s.start(0, Math.random() * s.buffer.duration * .9); m = this.loops[i] = { som, s, g, p }; }
