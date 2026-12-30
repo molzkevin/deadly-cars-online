@@ -1,10 +1,10 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=c42cec9b';
-import { Som } from './som.js?v=c42cec9b';
-import { Controles } from './controles.js?v=c42cec9b';
-import { Sala } from './sala.js?v=c42cec9b';
-import { Toque } from './toque.js?v=c42cec9b';
+import { Video } from './video.js?v=b34fee0d';
+import { Som } from './som.js?v=b34fee0d';
+import { Controles } from './controles.js?v=b34fee0d';
+import { Sala } from './sala.js?v=b34fee0d';
+import { Toque } from './toque.js?v=b34fee0d';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -42,11 +42,11 @@ async function main() {
   addEventListener('resize', ajusta); ajusta();
 
   const pads = ex.Pads(), poe = D => { const f = new Float32Array(mem(), pads, 30); D.forEach((d, i) => f.set([d.virar, d.acelerar, d.frear, d.segura, d.aperta, d.ligado], i * 6)); };
-  let antes = performance.now(); const custo = [];
+  let antes = performance.now(), semSom = 0; const custo = [];
   // PC que não dá conta do visual bonito: dois trechos seguidos de 2 s abaixo de uns 36 quadros por segundo baixam um degrau
   let ritmo = [], ruim = 0; const mede = dt => { ritmo.push(dt); if (ritmo.reduce((a, b) => a + b, 0) < 2) return; ritmo.sort((a, b) => a - b); ruim = ritmo[ritmo.length >> 1] > .0278 ? ruim + 1 : 0; ritmo = []; if (ruim > 1) { ruim = 0; ex.Slower(); } };
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; if (desenha && !document.hidden) mede(dt); else ritmo = []; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); avisoSom.hidden = estado !== 0 || !ctl.pad || som.ctx?.state === 'running'; toque.soma(c);
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; if (desenha && !document.hidden) mede(dt); else ritmo = []; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); if (som.vigia(agora)) semSom = 0; else if (ctl.pad || estado === 1) semSom += dt; avisoSom.hidden = semSom < 1; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); ex.Raw(ctl.cruPad, ctl.cruTecla, ctl.estilo); ctl.cruPad = ctl.cruTecla = -1; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]); video.completa();

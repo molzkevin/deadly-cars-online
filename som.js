@@ -3,9 +3,19 @@ export class Som {
   constructor() { this.buf = []; this.grav = []; this.nomes = []; this.bruto = []; this.laco = []; this.vozes = 0; this.loops = {}; this.ctx = null; this.musica = null; }
   guarda(i, d, laco) { this.bruto[i] = new Float32Array(d); this.laco[i] = laco; }
   acorda() {
-    if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
+    this.gesto = true; if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; } this.monta();
+  }
+  /// Saída travada (fone que caiu, placa que dormiu): o relógio do som para mas o navegador diz que está tudo certo. Refaz a saída. Devolve se está saindo som.
+  vigia(agora) {
+    const c = this.ctx; if (!c) return false; if (c.state !== 'running' || document.hidden) { this.visto = agora; if (this.gesto && !document.hidden && c.state !== 'closed' && !(agora < this.tenta)) { this.tenta = agora + 1000; c.resume().catch(() => { }); } return c.state === 'running'; }
+    if (c.currentTime !== this.hora) { this.hora = c.currentTime; this.visto = agora; return true; } if (agora - this.visto < 2000) return true; if (agora < this.refaz) return false;
+    this.refaz = agora + 8000; this.visto = agora; try { c.close(); } catch { } this.ctx = null; this.loops = {}; this.vozes = 0; this.musica = this.fonte = null; this.quer = -1; this.espera = 0; this.monta(); return false;
+  }
+  monta() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }   // iPhone: toca mesmo com a chave no silencioso
+   
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 'interactive' }); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; const fim = c.createDynamicsCompressor(); fim.threshold.value = -2; fim.knee.value = 0; fim.ratio.value = 20; fim.attack.value = .002; fim.release.value = .08; this.geral = c.createGain(); this.geral.connect(fim).connect(c.destination); lim.connect(this.geral); this.saida = c.createGain(); this.saida.gain.value = .85; this.saida.connect(lim);   // a música vai por fora do primeiro limitador: explosão não abaixa ela
-    this.bruto.forEach((d, i) => { const b = c.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); this.buf[i] = b; }); this.bruto = []; this.baixa();
+    this.bruto.forEach((d, i) => { const b = c.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); this.buf[i] = b; }); this.bruto = []; if (!this.baixou) { this.baixou = true; this.baixa(); }
   }
   /// gravações: chegam depois; enquanto não chegam (ou se falharem) toca a síntese
   baixa() { this.nomes.forEach(async (n, i) => { if (!n) return; try { const r = await fetch('sons/' + n + '.wav'); if (r.ok) this.grav[i] = await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { } }); }
@@ -25,7 +35,7 @@ export class Som {
   /// Troca a música com passagem suave. Cada trilha é um mp3 com sobra dos dois lados: só o miolo repete, então a emenda não aparece.
   async trilha(n, reserva) {
     this.quer = n; const c = this.ctx; let b = null, a = 0, z = 0; try { this.voltas ??= await (await fetch('musica/voltas.json')).json(); const r = await fetch('musica/' + n + '.mp3'); if (!r.ok) throw 0; b = await c.decodeAudioData(await r.arrayBuffer()); a = this.voltas.sobra; z = a + this.voltas.segundos[n]; if (z > b.duration) throw 0; } catch { b = null; }
-    if (this.quer !== n) return; if (!b) { this.espera = c.currentTime + 20; if (this.musica) { this.quer = -1; return; } b = this.buf[reserva]; a = 0; z = b.duration; this.quer = -1; }   // sem internet: fica a que já toca, ou a sintetizada
+    if (this.quer !== n || c !== this.ctx) return; if (!b) { this.espera = c.currentTime + 20; if (this.musica) { this.quer = -1; return; } b = this.buf[reserva]; a = 0; z = b.duration; this.quer = -1; }   // sem internet: fica a que já toca, ou a sintetizada
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, velha = this.musica, fv = this.fonte; s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = z; g.gain.value = 0; s.connect(g).connect(this.geral); s.start(t, a); this.musica = g; this.fonte = s; this.tocando = n; if (velha) { velha.gain.cancelScheduledValues(t); velha.gain.setTargetAtTime(0, t, .25); fv.stop(t + 1.5); fv.onended = () => velha.disconnect(); }
   }
   motor(i, id, l, v, tom, t) {
