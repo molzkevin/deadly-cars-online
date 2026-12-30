@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "DeadlyCars.Web",
   "resources": {
-    "hash": "sha256-4fcwE9jc/nrCUtF70MCv4cPpkNO1Xd4ghJmWajBllD8=",
+    "hash": "sha256-IvE2GcHJubTMX9yewXXda4mrwUcODG5VQWKfR36u8HQ=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.rskobbznf5.js": "sha256-Tbf9OJTarbrjxU4AUbF5cBc23dF18hx7lVU10CWIdUM="
     },
@@ -9,13 +9,13 @@
       "dotnet.runtime.8.0.34.7pt4apkzxo.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-MMiH5KlzIoLgXcnJyjgbO7uxvjON6Jv5WPDZeli6L4I="
+      "dotnet.native.wasm": "sha256-O5HWYDnd0w+H+3TQfyLrU7RoZUOP8+xhOX0YuWM88C0="
     },
     "assembly": {
-      "DeadlyCars.Web.wasm": "sha256-zE1saO0uVAJGUDG44hkVkvfCpZWTJzH1E7uVe4M6oBE=",
+      "DeadlyCars.Web.wasm": "sha256-/F9WQXbjI+1Su1/Hl987iGZB9AC1an+Mm3/6JMQsbmo=",
       "System.Collections.wasm": "sha256-GWZqKVodmcqZ1+WG6CT3BlPlVEEHmLsIBDx7JUnbT+0=",
       "System.IO.Compression.wasm": "sha256-J2rF/OC6yk7HkBNXOfUoIyv042bOOncHfZTOv5k7Y9g=",
-      "System.Private.CoreLib.wasm": "sha256-29krihqebP2Ko/UlGPIvPwqf8kRZoOtrUNOvY1IMaxI=",
+      "System.Private.CoreLib.wasm": "sha256-06D+Ep2/PXuiInEW/oNY3SL5sq7Ffkv5ZX5qafT4TWg=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-XvRLHy7ePATTZEz3oMV68jgZVb0T2no3lPLh0uAxtyY="
     }
   },
