@@ -1,14 +1,24 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=b34fee0d';
-import { Som } from './som.js?v=b34fee0d';
-import { Controles } from './controles.js?v=b34fee0d';
-import { Sala } from './sala.js?v=b34fee0d';
-import { Toque } from './toque.js?v=b34fee0d';
+import { Video } from './video.js?v=c0acedc2';
+import { Som } from './som.js?v=c0acedc2';
+import { Controles } from './controles.js?v=c0acedc2';
+import { Sala } from './sala.js?v=c0acedc2';
+import { Toque } from './toque.js?v=c0acedc2';
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
 const respira = () => new Promise(r => setTimeout(r));
+
+// Porta de entrada: o navegador só solta o som e a tela cheia depois de um toque, clique ou tecla de verdade. Botão de controle não vale pra ele.
+const porta = (caixa, dedo, entra) => new Promise(ok => {
+  if (navigator.webdriver && !location.hash.includes('porta')) return ok();
+  const diz = (a, b) => { texto.textContent = a; const s = document.createElement('small'); s.textContent = b; texto.append(s); }; barra.style.width = '100%'; caixa.classList.add('pronto');
+  if (dedo) diz('Toque na tela pra começar', 'O toque liga o som e a tela cheia'); else diz('Clique ou aperte uma tecla pra começar', 'Isso liga o som do jogo');
+  let fim = false, antes = true, avisou = 0; const sai = () => { if (fim) return; fim = true; removeEventListener('pointerup', vai); removeEventListener('keydown', vai); ok(); }, vai = e => { if (e.type === 'keydown' && (e.repeat || /^(Alt|Control|Shift|Meta|Escape|F\d)/.test(e.key))) return; entra(); sai(); };
+  addEventListener('pointerup', vai); addEventListener('keydown', vai);
+  const olha = () => { if (fim) return; requestAnimationFrame(olha); const on = [...(navigator.getGamepads?.() ?? [])].some(g => g?.buttons.some(b => b.pressed)); if (on && !antes) { if (!avisou) { avisou = performance.now(); diz(dedo ? 'Agora toque na tela com o dedo' : 'Agora clique na tela', 'Botão de controle não liga o som. É uma vez só. Pra entrar sem som, aperte de novo'); } else if (performance.now() - avisou > 900) sai(); } antes = on; }; olha();
+});
 
 async function main() {
   if (window.dcParou) return;   // compat.js já disse o que falta
@@ -26,10 +36,12 @@ async function main() {
   let estado = -1; const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); ctl.mapa(ex.Buttons()); const avisoSom = $('avisoSom');
   // tela cheia: pelo botão do menu, F11 ou Alt+Enter. Quem usou uma vez volta nela no primeiro clique da próxima visita
   const raiz = document.documentElement, pede = raiz.requestFullscreen || raiz.webkitRequestFullscreen, cheio = () => !!(document.fullscreenElement || document.webkitFullscreenElement), lembra = v => { try { localStorage.setItem('dc-cheia', v); } catch { } };
-  const entraCheia = async () => { try { await pede.call(raiz, { navigationUI: 'hide' }); await navigator.keyboard?.lock?.(['Escape']); } catch { } }; const trocaCheia = () => { if (cheio()) { lembra(0); (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else if (pede) { lembra(1); entraCheia(); } tela.focus(); };
-  const contaTela = () => ex.Screen(!!pede && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true), cheio()); contaTela(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, contaTela);
+  let entrou = -1e4; const entraCheia = async () => { entrou = performance.now(); try { await pede.call(raiz, { navigationUI: 'hide' }); await navigator.keyboard?.lock?.(['Escape']); } catch { if (!cheio() && jogando && dedo && !querJanela()) volta = true; } }; const trocaCheia = () => { if (performance.now() - entrou < 700) { lembra(1); return; }   /* o mesmo toque já pediu a tela cheia: não desfaz */ if (cheio()) { lembra(0); (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else if (pede) { lembra(1); entraCheia(); } tela.focus(); };
+  const contaTela = () => { ex.Screen(!!pede && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true), cheio()); if (cheio()) { volta = false; $('avisoCheia').hidden = true; } else if (jogando && dedo && !querJanela()) { volta = true; $('avisoCheia').hidden = false; } };
+  // no celular e no portátil a tela cheia é o normal; se o sistema tirar, o próximo toque devolve. Só fica em janela quem escolheu isso no menu
+  const dedo = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && /Android|iPhone|iPad/i.test(navigator.userAgent), querJanela = () => { try { return localStorage.getItem('dc-cheia') === '0'; } catch { return false; } }; let volta = false, jogando = false; contaTela(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, contaTela);
   addEventListener('keydown', e => { if (pede && (e.code === 'F11' || (e.altKey && e.code === 'Enter'))) { e.preventDefault(); if (!e.repeat) trocaCheia(); } });
-  let volta = false; try { volta = localStorage.getItem('dc-cheia') === '1'; } catch { } const primeiro = e => { if (!volta || e.code === 'F11' || e.code === 'Escape') return; volta = false; if (!cheio()) entraCheia(); }; for (const n of ['pointerup', 'keydown']) addEventListener(n, primeiro);
+  try { volta = localStorage.getItem('dc-cheia') === '1' || dedo && !querJanela(); } catch { } const primeiro = e => { if (!volta || e.code === 'F11' || e.code === 'Escape') return; volta = false; if (!cheio()) entraCheia(); }; for (const n of ['pointerup', 'keydown']) addEventListener(n, primeiro);
   // durante a partida o mouse fica preso no jogo: não foge pra outra tela nem clica fora. Esc solta e pausa
   let pedido = -1e4;   // um pedido por vez: repetir enquanto o navegador ainda responde cancela o primeiro
   const preso = () => document.pointerLockElement === tela, prende = () => { const t = performance.now(); if (estado !== 1 || !ctl.ligado || !ctl.mouse || preso() || !tela.requestPointerLock || document.hidden || t < pedido + 900) return; pedido = t; try { tela.requestPointerLock()?.catch?.(() => { }); } catch { } };
@@ -57,12 +69,13 @@ async function main() {
       if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
     if (desenha) { custo.push(performance.now() - t0); if (custo.length > 240) custo.shift(); }
   }
-  const anima = t => { requestAnimationFrame(anima); if (!document.hidden) quadro(performance.now(), true); }; requestAnimationFrame(anima);
+  const anima = t => { requestAnimationFrame(anima); if (!document.hidden) quadro(performance.now(), true); };
   // com a aba escondida o navegador para de desenhar; quem é dono da sala precisa continuar simulando
   const relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); relogio.onmessage = () => { if (document.hidden && sala.dentro) quadro(performance.now(), false); };
   document.addEventListener('visibilitychange', () => { ctl.solta(); if (!document.hidden && !sala.dentro) antes = performance.now(); som.escondido(document.hidden); });
 
-  $('carga').remove(); tela.focus(); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
+  await porta($('carga'), dedo, () => { som.acorda(); if (volta && pede) { volta = false; entraCheia(); } }); jogando = true;
+  $('carga').remove(); tela.focus(); antes = performance.now(); requestAnimationFrame(anima); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
   const conv = new URLSearchParams(location.search).get('sala'); if (conv) sala.abre(conv);
 }
 main().catch(e => { console.error(e); texto.innerHTML = 'O jogo não abriu. Recarregue a página; se continuar, <a href="teste.html">teste este aparelho</a>.'; });

@@ -11,7 +11,7 @@
 <meta property="og:title" content="Deadly Cars">
 <meta property="og:description" content="Combate de carros com visual de PS1. Entra na sala e vem pra briga.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23120c0e' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23d8341c' d='M1 2h4v1H1zM1 4h3v1H1zM1 6h2v1H1z'/%3E%3Cpath fill='%23e8dcc4' d='M6 1h1v6H6z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=b34fee0d">
+<link rel="stylesheet" href="estilo.css?v=c0acedc2">
 </head>
 <body>
 <canvas id="tela" width="640" height="360" tabindex="0" aria-label="Deadly Cars"></canvas>
@@ -19,10 +19,11 @@
 <div id="carga">
   <p class="marca"><b>DEADLY</b><i>CARS</i></p>
   <div class="barra"><span id="cargaBarra"></span></div>
-  <p id="cargaTexto">Carregando</p>
+  <p id="cargaTexto" role="status">Carregando</p>
 </div>
 
 <p id="avisoSom" hidden>Sem som: clique na tela ou aperte uma tecla pra ligar</p>
+<p id="avisoCheia" hidden>Toque na tela pra voltar à tela cheia</p>
 <p id="avisoMouse" hidden>Clique no jogo pra prender o mouse</p>
 
 <section id="sala" hidden aria-label="Jogar online">
@@ -42,6 +43,6 @@
 </section>
 <script src="compat.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="jogo.js?v=b34fee0d"></script>
+<script type="module" src="jogo.js?v=c0acedc2"></script>
 </body>
 </html>
