@@ -27,12 +27,12 @@ h1 { font-size: 26px; line-height: 1.1; } h2 { font-size: 16px; color: var(--amb
 #tela { touch-action: none; }
 #toque { position: fixed; inset: 0; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #volante { position: absolute; inset: 18% 58% 0 0; pointer-events: auto; touch-action: none; }
-#volante i { position: fixed; width: 150px; height: 58px; margin: -29px 0 0 -75px; border: 2px solid rgb(232 220 196 / .5); background: rgb(13 9 11 / .35); }
-#volante i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 44px; height: 44px; margin-left: -22px; background: rgb(255 179 71 / .85); transform: translateX(var(--d)); }
+#volante i { position: fixed; left: max(120px, 17vw); top: 60%; width: 140px; height: 140px; margin: -70px 0 0 -70px; border: 2px solid rgb(232 220 196 / .5); border-radius: 50%; background: rgb(13 9 11 / .35); opacity: .55; } #volante i.on { opacity: 1; }
+#volante i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgb(255 179 71 / .85); transform: translate(var(--x), var(--y)); }
 #botoes { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 72px; display: grid; grid-template-columns: repeat(4, clamp(52px, 8.4vw, 72px)); grid-auto-rows: clamp(42px, 13vh, 60px); gap: 8px; pointer-events: none; }
 #toque button { pointer-events: auto; touch-action: none; min-height: 0; padding: 0; font-size: 12px; background: rgb(13 9 11 / .5); border: 2px solid rgb(232 220 196 / .45); color: var(--osso); } #toque button.on { background: rgb(255 179 71 / .8); color: #1a1315; }
 #toque .fogo { border-color: var(--vermelho); background: rgb(216 52 28 / .55); font-size: 15px; } #toque .turbo { border-color: #58d8c8; } #toque .especial { border-color: var(--ambar); }
-#toque .turbo { grid-area: 1 / 1; } #toque .troca { grid-area: 1 / 2; } #toque .arma { grid-area: 1 / 3; } #toque .especial { grid-area: 1 / 4; } #toque .re { grid-area: 2 / 1; } #toque .deriva { grid-area: 3 / 1; } #toque .fogo { grid-area: 2 / 2 / 4 / 5; }
+#toque .turbo { grid-area: 1 / 1; } #toque .troca { grid-area: 1 / 2; } #toque .arma { grid-area: 1 / 3; } #toque .especial { grid-area: 1 / 4; } #toque .gas { border-color: #8fd05a; } #toque .gas { grid-area: 2 / 1; } #toque .deriva { grid-area: 3 / 1; } #toque .fogo { grid-area: 2 / 2 / 4 / 5; }
 #pausa { position: absolute; top: 10px; left: 50%; margin-left: 76px; width: 44px; height: 36px; } #vire { display: none; }
 @media (orientation: portrait) { #vire { display: block; position: absolute; top: 12%; left: 0; right: 0; text-align: center; color: var(--ambar); } }
 #avisoCheia { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 18px; font-size: 16px; background: rgb(13 9 11 / .88); border-left: 4px solid var(--vermelho); color: var(--ambar); pointer-events: none; white-space: nowrap; }
