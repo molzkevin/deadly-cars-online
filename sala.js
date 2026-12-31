@@ -21,7 +21,7 @@ export class Sala {
   /// Carro e pintura são os do jogo; as regras começam pelas últimas usadas no menu.
   eu_() { return { carro: this.ex.Choice() & 255, pin: this.ex.Paint() }; }
   escolhas() { const e = this.ex.Choice(); return { mapa: (e >> 16) & 255, nivel: (e >> 24) & 7, total: 6, modo: (e >> 27) & 7 || 1, fase: this.ex.NextStage() }; }
-  aviso(t) { this.nota = t || ''; $('aviso').textContent = this.nota; if (this.dentro) this.pinta(); }
+  aviso(t) { this.nota = t || ''; $('aviso').textContent = window.dcT(this.nota); if (this.dentro) this.pinta(); }
   abre(codigo) {
     if (this.dentro) { this.pinta(); return; }
     $('sala').hidden = false; this.op.aoAbrir(); this.pinta(); if (codigo) { $('codigo').value = limpa(codigo).slice(0, 4); if ($('nome').value) this.entra($('codigo').value); else { this.aviso('Ponha seu nome e aperte Entrar.'); $('nome').focus(); } } else $('nome').focus();
@@ -36,7 +36,7 @@ export class Sala {
   tchau() { for (const g of this.lig.values()) try { if (g.c.open) g.c.send({ t: 'tchau' }); } catch { } }
   limpo() { clearTimeout(this.prazo); const p = this.peer, q = this.porta; this.peer = this.porta = this.religando = this.procurando = null; this.ger = 0; this.antes = -1; this.saidos = []; this.velhos = []; this.lig.clear(); this.dentro = this.dono = this.jogando = false; this.donoJoga = false; this.jogadores = []; this.ex.CloseLobby(); this.codigo = ''; this.ocupado(false); q?.destroy(); if (p) setTimeout(() => p.destroy(), 300); history.replaceState(null, '', this.url('')); }
   url(c) { const u = new URL(location.href); if (c) u.searchParams.set('sala', c); else u.searchParams.delete('sala'); return u.href; }
-  copia() { const l = this.url(this.codigo); (navigator.clipboard?.writeText(l) || Promise.reject()).catch(() => prompt('Copie o link:', l)); }
+  copia() { const l = this.url(this.codigo); (navigator.clipboard?.writeText(l) || Promise.reject()).catch(() => prompt(window.dcT('Copie o link:'), l)); }
 
   // ------------------------------------------------------------------ entrar e sair
   cria(tent = 0) {

@@ -1,5 +1,6 @@
 // Diz o que falta no navegador. Escrito em JavaScript antigo de propósito: precisa rodar até onde o jogo não roda (video game, TV, celular velho).
 (function () {
+  var T = window.dcT || function (s) { return s; };
   function valida(b) { try { return WebAssembly.validate(new Uint8Array(b)); } catch (e) { return false; } }
   function gl() { try { var c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return ''; var x = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ''; } }
   var wasm = typeof WebAssembly === 'object', placa = gl();
@@ -13,7 +14,7 @@
     { nome: 'Som (Web Audio)', ok: !!(window.AudioContext || window.webkitAudioContext), precisa: false },
     { nome: 'Jogar online (WebRTC)', ok: !!window.RTCPeerConnection, precisa: false }
   ];
-  var falta = []; for (var i = 0; i < itens.length; i++) if (itens[i].precisa && !itens[i].ok) falta.push(itens[i].nome);
+  var falta = []; for (var i = 0; i < itens.length; i++) if (itens[i].precisa && !itens[i].ok) falta.push(T(itens[i].nome));
   window.dcCompat = { itens: itens, falta: falta };
-  var t = document.getElementById('cargaTexto'); if (t && falta.length) { window.dcParou = true; t.innerHTML = 'Este navegador não consegue rodar o jogo. Falta: ' + falta.join(', ') + '.<br><a href="teste.html">Ver o teste completo</a>'; }
+  var t = document.getElementById('cargaTexto'); if (t && falta.length) { window.dcParou = true; t.innerHTML = T('Este navegador não consegue rodar o jogo. Falta: ') + falta.join(', ') + '.<br><a href="teste.html">' + T('Ver o teste completo') + '</a>'; }
 })();

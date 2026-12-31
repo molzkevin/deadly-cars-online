@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deadly Cars: teste do aparelho</title>
+<title>Deadly Cars: device test</title>
 <style>
 body { margin: 0; padding: 28px; background: #120c0e; color: #e8dcc4; font: 18px/1.5 sans-serif; }
 h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 26px 0 6px; font-size: 20px; color: #ffb347; }
@@ -12,24 +12,25 @@ p { margin: 6px 0; max-width: 60em; } table { border-collapse: collapse; } td { 
 </style>
 </head>
 <body>
-<h1>Teste do aparelho</h1>
-<p>Abra esta página no aparelho em que você quer jogar. Se precisar de ajuda, mande uma foto dela.</p>
-<p id="final">Testando</p>
+<h1 data-pt="Teste do aparelho">Device test</h1>
+<p data-pt="Abra esta página no aparelho em que você quer jogar. Se precisar de ajuda, mande uma foto dela.">Open this page on the device you want to play on. If you need help, send a photo of it.</p>
+<p id="final" data-pt="Testando">Testing</p>
 <table id="lista"></table>
-<h2>Controles</h2>
-<p>Ligue os controles e aperte um botão em cada um. Cada controle que o navegador enxerga aparece aqui.</p>
-<div id="pads"><p>Nenhum controle apareceu ainda.</p></div>
-<p><a href="./">Abrir o jogo</a></p>
+<h2 data-pt="Controles">Gamepads</h2>
+<p data-pt="Ligue os controles e aperte um botão em cada um. Cada controle que o navegador enxerga aparece aqui.">Connect your gamepads and press a button on each. Every gamepad the browser can see shows up here.</p>
+<div id="pads"><p data-pt="Nenhum controle apareceu ainda.">No gamepad has shown up yet.</p></div>
+<p><a href="./" data-pt="Abrir o jogo">Open the game</a></p>
 <p><small id="ua"></small></p>
+<script src="lingua.js"></script>
 <script src="compat.js"></script>
 <script>
 (function () {
-  var c = window.dcCompat, h = '', i; for (i = 0; i < c.itens.length; i++) { var q = c.itens[i]; h += '<tr><td class="' + (q.ok ? 'sim">Tem' : 'nao">Não tem') + '</td><td>' + q.nome + (q.precisa ? '' : ' <small>(o jogo abre sem isso)</small>') + (q.nota ? '<br><small></small>' : '') + '</td></tr>'; }
+  var T = window.dcT, c = window.dcCompat, h = '', i; for (i = 0; i < c.itens.length; i++) { var q = c.itens[i]; h += '<tr><td class="' + (q.ok ? 'sim">' + T('Tem') : 'nao">' + T('Não tem')) + '</td><td>' + T(q.nome) + (q.precisa ? '' : ' <small>' + T('(o jogo abre sem isso)') + '</small>') + (q.nota ? '<br><small></small>' : '') + '</td></tr>'; }
   document.getElementById('lista').innerHTML = h; var n = document.querySelectorAll('#lista td small'), k = 0; for (i = 0; i < n.length; i++) if (!n[i].textContent) { while (k < c.itens.length && !c.itens[k].nota) k++; n[i].textContent = c.itens[k++].nota; }
-  var f = document.getElementById('final'); f.className = c.falta.length ? 'nao' : 'sim'; f.textContent = c.falta.length ? 'O jogo não roda neste navegador.' : 'O jogo deve rodar neste navegador.'; document.getElementById('ua').textContent = navigator.userAgent;
-  if (!navigator.getGamepads) { document.getElementById('pads').innerHTML = '<p class="nao">Este navegador não deixa sites usarem controles.</p>'; return; }
+  var f = document.getElementById('final'); f.className = c.falta.length ? 'nao' : 'sim'; f.textContent = c.falta.length ? T('O jogo não roda neste navegador.') : T('O jogo deve rodar neste navegador.'); document.getElementById('ua').textContent = navigator.userAgent;
+  if (!navigator.getGamepads) { document.getElementById('pads').innerHTML = '<p class="nao">' + T('Este navegador não deixa sites usarem controles.') + '</p>'; return; }
   setInterval(function () {
-    var g = navigator.getGamepads(), d = document.getElementById('pads'), t = [], i, b; for (i = 0; i < g.length; i++) if (g[i]) { var a = []; for (b = 0; b < g[i].buttons.length; b++) if (g[i].buttons[b].value > 0.2) a.push(b); t.push('Controle ' + (t.length + 1) + ': ' + g[i].id + (g[i].mapping === 'standard' ? '' : ' (botões fora do padrão)') + '. Apertando: ' + (a.length ? a.join(', ') : 'nada') + '. Direção: ' + (g[i].axes[0] || 0).toFixed(1)); }
+    var g = navigator.getGamepads(), d = document.getElementById('pads'), t = [], i, b; for (i = 0; i < g.length; i++) if (g[i]) { var a = []; for (b = 0; b < g[i].buttons.length; b++) if (g[i].buttons[b].value > 0.2) a.push(b); t.push(T('Controle ') + (t.length + 1) + ': ' + g[i].id + (g[i].mapping === 'standard' ? '' : T(' (botões fora do padrão)')) + T('. Apertando: ') + (a.length ? a.join(', ') : T('nada')) + T('. Direção: ') + (g[i].axes[0] || 0).toFixed(1)); }
     if (!t.length) return; d.innerHTML = ''; for (i = 0; i < t.length; i++) { var p = document.createElement('p'); p.textContent = t[i]; d.appendChild(p); }
   }, 100);
 })();

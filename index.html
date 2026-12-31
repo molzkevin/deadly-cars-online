@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <!-- Deadly Cars. (c) 2026 molzkevin. Todos os direitos reservados. Versão oficial: https://molzkevin.github.io/deadly-cars-online/ -->
@@ -7,11 +7,11 @@
 <link rel="canonical" href="https://molzkevin.github.io/deadly-cars-online/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Deadly Cars</title>
-<meta name="description" content="Combate de carros com visual de PS1. Jogue contra bots ou chame os amigos por um link.">
+<meta name="description" content="Vehicular combat with a PS1 look. Play free in your browser against bots, in split screen or online with friends.">
 <meta property="og:title" content="Deadly Cars">
-<meta property="og:description" content="Combate de carros com visual de PS1. Entra na sala e vem pra briga.">
+<meta property="og:description" content="Vehicular combat with a PS1 look. Play free in your browser: 10-stage campaign, split screen and online rooms.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23120c0e' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23d8341c' d='M1 2h4v1H1zM1 4h3v1H1zM1 6h2v1H1z'/%3E%3Cpath fill='%23e8dcc4' d='M6 1h1v6H6z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=f3b8c2b4">
+<link rel="stylesheet" href="estilo.css?v=7b0abdcf">
 </head>
 <body>
 <canvas id="tela" width="640" height="360" tabindex="0" aria-label="Deadly Cars"></canvas>
@@ -19,30 +19,31 @@
 <div id="carga">
   <p class="marca"><b>DEADLY</b><i>CARS</i></p>
   <div class="barra"><span id="cargaBarra"></span></div>
-  <p id="cargaTexto" role="status">Carregando</p>
+  <p id="cargaTexto" role="status" data-pt="Carregando">Loading</p>
 </div>
 
-<p id="avisoSom" hidden>Sem som: clique na tela ou aperte uma tecla pra ligar</p>
-<p id="avisoCheia" hidden>Toque na tela pra voltar à tela cheia</p>
-<p id="avisoMouse" hidden>Clique no jogo pra prender o mouse</p>
+<p id="avisoSom" hidden data-pt="Sem som: clique na tela ou aperte uma tecla pra ligar">No sound: click the screen or press a key to turn it on</p>
+<p id="avisoCheia" hidden data-pt="Toque na tela pra voltar à tela cheia">Tap the screen to go back to full screen</p>
+<p id="avisoMouse" hidden data-pt="Clique no jogo pra prender o mouse">Click the game to lock the mouse</p>
 
 <section id="sala" hidden aria-label="Jogar online">
   <div class="painel">
-    <header><h1>Jogar online</h1><button id="fechar" type="button">Voltar ao menu</button></header>
+    <header><h1 data-pt="Jogar online">Play online</h1><button id="fechar" type="button" data-pt="Voltar ao menu">Back to menu</button></header>
 
     <div id="entrada">
-      <label class="campo">Seu nome<input id="nome" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <label class="campo"><span data-pt="Seu nome">Your name</span><input id="nome" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="duas">
-        <div class="bloco"><h2>Criar sala</h2><p>Você vira o dono e manda o link pros amigos.</p><button id="criar" class="forte" type="button">Criar sala</button></div>
-        <form class="bloco" id="formEntrar"><h2>Entrar numa sala</h2><label class="campo">Código<input id="codigo" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button class="forte" type="submit">Entrar</button></form>
+        <div class="bloco"><h2 data-pt="Criar sala">Create room</h2><p data-pt="Você vira o dono e manda o link pros amigos.">You become the host and send the link to your friends.</p><button id="criar" class="forte" type="button" data-pt="Criar sala">Create room</button></div>
+        <form class="bloco" id="formEntrar"><h2 data-pt="Entrar numa sala">Join a room</h2><label class="campo"><span data-pt="Código">Code</span><input id="codigo" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button class="forte" type="submit" data-pt="Entrar">Join</button></form>
       </div>
     </div>
 
     <p id="aviso" role="status"></p>
   </div>
 </section>
-<script src="compat.js"></script>
+<script src="lingua.js?v=7b0abdcf"></script>
+<script src="compat.js?v=7b0abdcf"></script>
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="jogo.js?v=f3b8c2b4"></script>
+<script type="module" src="jogo.js?v=7b0abdcf"></script>
 </body>
 </html>

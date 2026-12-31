@@ -1,10 +1,12 @@
 // Liga o jogo (WebAssembly) à tela, ao som e aos controles. A sala online fica em sala.js.
 import { dotnet } from './_framework/dotnet.js';
-import { Video } from './video.js?v=f3b8c2b4';
-import { Som } from './som.js?v=f3b8c2b4';
-import { Controles } from './controles.js?v=f3b8c2b4';
-import { Sala } from './sala.js?v=f3b8c2b4';
-import { Toque } from './toque.js?v=f3b8c2b4';
+import { Video } from './video.js?v=7b0abdcf';
+import { Som } from './som.js?v=7b0abdcf';
+import { Controles } from './controles.js?v=7b0abdcf';
+import { Sala } from './sala.js?v=7b0abdcf';
+import { Toque } from './toque.js?v=7b0abdcf';
+import { abriu, joga } from './conta.js?v=7b0abdcf';
+const T = window.dcT;
 
 const $ = id => document.getElementById(id);
 const barra = $('cargaBarra'), texto = $('cargaTexto');
@@ -13,7 +15,7 @@ const respira = () => new Promise(r => setTimeout(r));
 // Porta de entrada: o navegador só solta o som e a tela cheia depois de um toque, clique ou tecla de verdade. Botão de controle não vale pra ele.
 const porta = (caixa, dedo, entra) => new Promise(ok => {
   if (navigator.webdriver && !location.hash.includes('porta')) return ok();
-  const diz = (a, b) => { texto.textContent = a; const s = document.createElement('small'); s.textContent = b; texto.append(s); }; barra.style.width = '100%'; caixa.classList.add('pronto');
+  const diz = (a, b) => { texto.textContent = T(a); const s = document.createElement('small'); s.textContent = T(b); texto.append(s); }; barra.style.width = '100%'; caixa.classList.add('pronto');
   if (dedo) diz('Toque na tela pra começar', 'O toque liga o som e a tela cheia'); else diz('Clique ou aperte uma tecla pra começar', 'Isso liga o som do jogo');
   let fim = false, antes = true, avisou = 0; const sai = () => { if (fim) return; fim = true; removeEventListener('pointerup', vai); removeEventListener('keydown', vai); ok(); }, vai = e => { if (e.type === 'keydown' && (e.repeat || /^(Alt|Control|Shift|Meta|Escape|F\d)/.test(e.key))) return; entra(); sai(); };
   addEventListener('pointerup', vai); addEventListener('keydown', vai);
@@ -23,14 +25,14 @@ const porta = (caixa, dedo, entra) => new Promise(ok => {
 async function main() {
   if (window.dcParou) return;   // compat.js já disse o que falta
   const tela = $('tela'); let video;
-  try { video = new Video(tela); } catch (e) { texto.textContent = 'Este navegador não tem WebGL 2. Tente no Chrome, Edge ou Firefox atualizado.'; return; }
+  try { video = new Video(tela); } catch (e) { texto.textContent = T('Este navegador não tem WebGL 2. Tente no Chrome, Edge ou Firefox atualizado.'); return; }
   const rt = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { barra.style.width = Math.round(70 * a / Math.max(1, b)) + '%'; } }).create();
   const ex = (await rt.getAssemblyExports('DeadlyCars.Web.dll')).DeadlyCars.Web.Bridge;
   await rt.runMain('DeadlyCars.Web', []);
   const mem = () => rt.localHeapViewU8().buffer;
-  texto.textContent = 'Montando a arena'; await respira(); ex.Init((Math.random() * 1e9) | 0); ex.House(location.hostname); if (matchMedia('(pointer: coarse)').matches) ex.Look(0); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } barra.style.width = '78%';
+  texto.textContent = T('Montando a arena'); await respira(); ex.Language(window.dcEn); ex.Init((Math.random() * 1e9) | 0); ex.House(location.hostname); if (matchMedia('(pointer: coarse)').matches) ex.Look(0); try { ex.Load(localStorage.getItem('dc-progresso') || ''); } catch { } ex.Language(window.dcEn); barra.style.width = '78%';
   await respira(); video.texturas(ex, mem); barra.style.width = '82%';
-  const som = new Som(); const n = ex.SoundCount(); texto.textContent = 'Afinando os motores';
+  const som = new Som(); const n = ex.SoundCount(); texto.textContent = T('Afinando os motores');
   for (let i = 0; i < n; i++) { const len = ex.Sound(i); som.guarda(i, new Float32Array(mem(), ex.Bulk(), len), ex.SoundLoops(i)); som.nomes[i] = ex.Recording(i); if (i % 3 === 0) { barra.style.width = 82 + 18 * i / n + '%'; await respira(); } }
 
   let estado = -1; const ctl = new Controles(tela, () => som.acorda()), toque = new Toque(ctl); ctl.mapa(ex.Buttons()); const avisoSom = $('avisoSom');
@@ -58,14 +60,14 @@ async function main() {
   // PC que não dá conta do visual bonito: dois trechos seguidos de 2 s abaixo de uns 36 quadros por segundo baixam um degrau
   let ritmo = [], ruim = 0; const mede = dt => { ritmo.push(dt); if (ritmo.reduce((a, b) => a + b, 0) < 2) return; ritmo.sort((a, b) => a - b); ruim = ritmo[ritmo.length >> 1] > .0278 ? ruim + 1 : 0; ritmo = []; if (ruim > 1) { ruim = 0; ex.Slower(); } };
   function quadro(agora, desenha) {
-    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; if (desenha && !document.hidden) mede(dt); else ritmo = []; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); if (som.vigia(agora)) semSom = 0; else if (ctl.pad || estado === 1) semSom += dt; avisoSom.hidden = semSom < 1; toque.soma(c);
+    const dt = Math.min(0.25, Math.max(0, (agora - antes) / 1000)); antes = agora; if (desenha && !document.hidden) { mede(dt); if (estado === 1) joga(dt, sala.jogando); } else ritmo = []; const t0 = performance.now(); const c = ctl.le(); toque.mostra(estado === 1 && ctl.ligado); contaMouse(dt); if (som.vigia(agora)) semSom = 0; else if (ctl.pad || estado === 1) semSom += dt; avisoSom.hidden = semSom < 1; toque.soma(c);
     // aba escondida acorda atrasada: anda em pedaços pra não perder tempo de partida
     let falta = dt, p = 0; do { const d = Math.min(falta, 0.09); falta -= d; const ultimo = falta <= 0.0001; poe(ctl.dev); ex.Raw(ctl.cruPad, ctl.cruTecla, ctl.estilo); ctl.cruPad = ctl.cruTecla = -1; p = ex.Step(d, c.virar, c.acelerar, c.frear, c.segura, c.aperta, ctl.px, ctl.py, desenha && ultimo); c.aperta = 0; for (const x of ctl.dev) x.aperta = 0; const b = mem(), I = new Int32Array(b, p, 1 << 16), F = new Float32Array(b, p, 1 << 16), bulk = ex.Bulk();
       if (desenha && ultimo) video.desenha(I, F, b, bulk, id => ex.Forget(id)); som.toca(I, F, I[28], !!(I[27] & 512)); if (ultimo) ctl.vibra(i => ex.Rumble(i)); sala.rede(I, b, bulk, I[29]); video.completa();
       if (I[26] !== estado) { estado = I[26]; if (estado === 1) prende(); else if (preso()) document.exitPointerLock(); }
       ctl.escuta = !!(I[27] & 1024); if (I[27] & 2048) ctl.mapa(ex.Buttons());
       if (I[27] & 256) try { localStorage.setItem('dc-progresso', ex.Save()); } catch { }
-      if (I[27] & 4096) { const a = ex.LobbyActs().split('\n'); if (a.includes('cheia')) trocaCheia(); const r = a.filter(x => x !== 'cheia').join('\n'); if (r) sala.atos(r); }
+      if (I[27] & 4096) { const a = ex.LobbyActs().split('\n'); if (a.includes('cheia')) trocaCheia(); if (a.includes('lingua')) { window.dcEn = ex.English(); window.dcPinta(); } const r = a.filter(x => x !== 'cheia' && x !== 'lingua').join('\n'); if (r) sala.atos(r); }
       if (I[27] & 1) sala.abre(); if (I[27] & 2) sala.sai(); if (ultimo) break; } while (true);
     if (desenha) { custo.push(performance.now() - t0); if (custo.length > 240) custo.shift(); }
   }
@@ -75,7 +77,7 @@ async function main() {
   document.addEventListener('visibilitychange', () => { ctl.solta(); if (!document.hidden && !sala.dentro) antes = performance.now(); som.escondido(document.hidden); });
 
   await porta($('carga'), dedo, () => { som.acorda(); if (volta && pede) { volta = false; entraCheia(); } }); jogando = true;
-  $('carga').remove(); tela.focus(); antes = performance.now(); requestAnimationFrame(anima); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
+  $('carga').remove(); tela.focus(); antes = performance.now(); requestAnimationFrame(anima); abriu(); window.deadlyCars = { estado: () => ex.Debug(), custo: () => { const s = [...custo].sort((a, b) => a - b); return { tipico: s[s.length >> 1], pior5: s[Math.floor(s.length * .95)], n: s.length }; }, sala, som };
   const conv = new URLSearchParams(location.search).get('sala'); if (conv) sala.abre(conv);
 }
-main().catch(e => { console.error(e); texto.innerHTML = 'O jogo não abriu. Recarregue a página; se continuar, <a href="teste.html">teste este aparelho</a>.'; });
+main().catch(e => { console.error(e); texto.innerHTML = T('O jogo não abriu. Recarregue a página; se continuar, <a href="teste.html">teste este aparelho</a>.'); });
