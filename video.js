@@ -74,8 +74,10 @@ precision highp float; uniform sampler2D uT; uniform vec2 uPasso; uniform float 
 void main() { vec2 u = gl_FragCoord.xy / uTam; vec3 s = vec3(0.); if (uCorte > 0.) { for (int k = 0; k < 4; k++) { vec3 c = texture(uT, u + vec2(k & 1, k >> 1) * uPasso - uPasso * .5).rgb; float l = max(c.r, max(c.g, c.b)); s += c * smoothstep(uCorte, 1.05, l); } o = vec4(s / 4., 1.); return; }
   float p[5] = float[5](.227, .1945, .1216, .054, .0162); s = texture(uT, u).rgb * p[0]; for (int k = 1; k < 5; k++) s += (texture(uT, u + uPasso * float(k)).rgb + texture(uT, u - uPasso * float(k)).rgb) * p[k]; o = vec4(s, 1.); }`;
 const FF = `#version 300 es
-precision highp float; uniform sampler2D uT, uB1, uB2; uniform vec2 uTam; out vec4 o;
-void main() { vec2 u = gl_FragCoord.xy / uTam; vec3 c = texture(uT, u).rgb + texture(uB1, u).rgb * .5 + texture(uB2, u).rgb * .6; float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.1); c = mix(c, c * c * (3. - 2. * c), .22 * step(l, 1.)); o = vec4(c, 1.); }`;
+precision highp float; uniform sampler2D uT, uB1, uB2; uniform vec2 uTam; uniform float uAfia; out vec4 o;
+void main() { vec2 u = gl_FragCoord.xy / uTam; vec3 c = texture(uT, u).rgb;
+  if (uAfia > 0.) { vec2 e = 1. / vec2(textureSize(uT, 0)); vec3 a = texture(uT, u + vec2(e.x, 0.)).rgb, b = texture(uT, u - vec2(e.x, 0.)).rgb, d = texture(uT, u + vec2(0., e.y)).rgb, g = texture(uT, u - vec2(0., e.y)).rgb; c = clamp(c + (c - (a + b + d + g) * .25) * uAfia * 2., min(c, min(min(a, b), min(d, g))), max(c, max(max(a, b), max(d, g)))); }   // cena menor que a tela: devolve o contorno que a ampliação amolece
+  c += texture(uB1, u).rgb * .5 + texture(uB2, u).rgb * .6; float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.1); c = mix(c, c * c * (3. - 2. * c), .22 * step(l, 1.)); o = vec4(c, 1.); }`;
 
 export class Video {
   constructor(tela) {
